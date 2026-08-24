@@ -14,12 +14,30 @@ import {
   delegateWorkflowRequest,
   getWorkforceReport, getLeaveReport, getPayrollReport, getAttendanceReport,
 } from '../controllers/workflows.controller';
-import { validateBody, createUserSchema, updateUserSchema } from '../utils/validate';
+import {
+  createCompanyDepartmentSchema,
+  createUserSchema,
+  delegateWorkflowSchema,
+  idParamsSchema,
+  provisionEmployeeAccountSchema,
+  saveWorkflowSchema,
+  toggleCompanyModuleSchema,
+  updateCompanyDepartmentSchema,
+  updateCompanyRolePermissionsSchema,
+  updateCompanySettingsSchema,
+  updateUserSchema,
+  validateBody,
+  validateObjectIdParam,
+  validateParams,
+  workflowTypeParamsSchema,
+} from '../utils/validate';
 import { requirePermission } from '../middleware/requirePermission';
 import { PERMISSIONS } from '../config/access';
 import { requireSubscriptionAccess } from '../utils/subscriptionAccess';
 
 const router = Router();
+router.param('id', validateObjectIdParam);
+router.param('moduleId', validateObjectIdParam);
 
 const access = requireRole('COMPANY_ADMIN', 'SUPER_ADMIN');
 router.use(authenticate, access, requireSubscriptionAccess);
@@ -30,21 +48,21 @@ router.post('/users',              requirePermission(PERMISSIONS.WORKFORCE_EDIT)
 router.patch('/users/:id',         requirePermission(PERMISSIONS.WORKFORCE_EDIT), validateBody(updateUserSchema), updateUser);
 router.delete('/users/:id',        requirePermission(PERMISSIONS.WORKFORCE_EDIT), deleteUser);
 router.get('/departments',         requirePermission(PERMISSIONS.WORKFORCE_VIEW), getDepartments);
-router.post('/departments',        requirePermission(PERMISSIONS.WORKFORCE_EDIT), createDepartment);
-router.patch('/departments/:id',   requirePermission(PERMISSIONS.WORKFORCE_EDIT), updateDepartment);
-router.post('/employees/:id/account', requirePermission(PERMISSIONS.WORKFORCE_EDIT), provisionEmployeeAccount);
+router.post('/departments',        requirePermission(PERMISSIONS.WORKFORCE_EDIT), validateBody(createCompanyDepartmentSchema), createDepartment);
+router.patch('/departments/:id',   requirePermission(PERMISSIONS.WORKFORCE_EDIT), validateBody(updateCompanyDepartmentSchema), updateDepartment);
+router.post('/employees/:id/account', requirePermission(PERMISSIONS.WORKFORCE_EDIT), validateBody(provisionEmployeeAccountSchema), provisionEmployeeAccount);
 router.get('/company',             requirePermission(PERMISSIONS.SETTINGS_COMPANY), getCompany);
-router.patch('/company',           requirePermission(PERMISSIONS.SETTINGS_COMPANY), updateCompany);
+router.patch('/company',           requirePermission(PERMISSIONS.SETTINGS_COMPANY), validateBody(updateCompanySettingsSchema), updateCompany);
 router.get('/modules',             requirePermission(PERMISSIONS.SETTINGS_COMPANY), getModules);
-router.patch('/modules/:moduleId', requirePermission(PERMISSIONS.SETTINGS_COMPANY), toggleModule);
+router.patch('/modules/:moduleId', requirePermission(PERMISSIONS.SETTINGS_COMPANY), validateBody(toggleCompanyModuleSchema), toggleModule);
 router.get('/activity',            requirePermission(PERMISSIONS.DASHBOARD), getActivity);
 router.get('/role-permissions',    requirePermission(PERMISSIONS.SETTINGS_ROLES), getRolePermissions);
-router.put('/role-permissions',    requirePermission(PERMISSIONS.SETTINGS_ROLES), updateRolePermissions);
+router.put('/role-permissions',    requirePermission(PERMISSIONS.SETTINGS_ROLES), validateBody(updateCompanyRolePermissionsSchema), updateRolePermissions);
 
 // Workflows
 router.get('/workflows',          requirePermission(PERMISSIONS.SETTINGS_WORKFLOWS), getWorkflows);
-router.put('/workflows/:type',    requirePermission(PERMISSIONS.SETTINGS_WORKFLOWS), saveWorkflow);
-router.post('/workflows/:type/:id/delegate', requirePermission(PERMISSIONS.SETTINGS_WORKFLOWS), delegateWorkflowRequest);
+router.put('/workflows/:type',    requirePermission(PERMISSIONS.SETTINGS_WORKFLOWS), validateParams(workflowTypeParamsSchema), validateBody(saveWorkflowSchema), saveWorkflow);
+router.post('/workflows/:type/:id/delegate', requirePermission(PERMISSIONS.SETTINGS_WORKFLOWS), validateParams(workflowTypeParamsSchema.merge(idParamsSchema)), validateBody(delegateWorkflowSchema), delegateWorkflowRequest);
 
 // Reports
 router.get('/reports/workforce',  requirePermission(PERMISSIONS.REPORTS_VIEW), getWorkforceReport);

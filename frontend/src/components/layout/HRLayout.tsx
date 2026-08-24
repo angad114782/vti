@@ -1,9 +1,10 @@
 import { Outlet, Navigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import HRSidebar from './HRSidebar';
-import { Bell, HelpCircle } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import GlobalSearch from '../search/GlobalSearch';
+import NotificationBell from '../notifications/NotificationBell';
 
 function HRTopBar() {
   const { user } = useAuthStore();
@@ -19,10 +20,7 @@ function HRTopBar() {
         <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>{user?.company?.name ?? 'Company'}{user?.company?.companyCode ? ` (${user.company.companyCode})` : ''}</span>
         <span style={{ fontSize: '13px', color: '#374151', fontWeight: 500 }}>{month}, {year}</span>
         <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><HelpCircle size={18} /></button>
-        <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', position: 'relative' }}>
-          <Bell size={18} />
-          <span style={{ position: 'absolute', top: '-2px', right: '-2px', width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e', border: '1px solid white' }} />
-        </button>
+        <NotificationBell />
         <div style={{ width: '1px', height: '24px', backgroundColor: '#e2e8f0' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div>

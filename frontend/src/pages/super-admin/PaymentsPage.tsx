@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, CreditCard, Loader2, Plus, Receipt, XCircle } from 'lucide-react';
 import { paymentsApi, type Payment, type PaymentStatus } from '../../api/payments';
 import { companiesApi, type Company } from '../../api/companies';
@@ -13,8 +13,8 @@ const fieldStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box'
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]); const [companies, setCompanies] = useState<Company[]>([]); const [source, setSource] = useState('ALL'); const [status, setStatus] = useState('ALL'); const [page, setPage] = useState(1); const [totalPages, setTotalPages] = useState(1); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ companyId: '', amount: '', status: 'PENDING' as 'PENDING' | 'PAID', reference: '', notes: '' });
-  const load = async () => { setLoading(true); setError(''); try { const r = await paymentsApi.getAll({ source, status, page: String(page), limit: '10' }); setPayments(r.data.payments); setTotalPages(r.data.pagination.totalPages || 1); } catch (e) { setError(extractError(e, 'Could not load payments')); } finally { setLoading(false); } };
-  useEffect(() => { void load(); }, [source, status, page]);
+  const load = useCallback(async () => { setLoading(true); setError(''); try { const r = await paymentsApi.getAll({ source, status, page: String(page), limit: '10' }); setPayments(r.data.payments); setTotalPages(r.data.pagination.totalPages || 1); } catch (e) { setError(extractError(e, 'Could not load payments')); } finally { setLoading(false); } }, [page, source, status]);
+  useEffect(() => { void load(); }, [load]);
   useEffect(() => { companiesApi.getAll({ limit: '100' }).then((r) => setCompanies(r.data.companies)).catch(() => {}); }, []);
   const stats = useMemo(() => ({ paid: payments.filter((p) => p.status === 'PAID').length, pending: payments.filter((p) => p.status === 'PENDING').length, online: payments.filter((p) => p.source === 'RAZORPAY').length, total: payments.reduce((sum, p) => sum + (p.status === 'PAID' ? p.amount : 0), 0) }), [payments]);
   const submit = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); setError(''); try { await paymentsApi.createOffline({ companyId: form.companyId, amount: form.amount ? Number(form.amount) : undefined, status: form.status, reference: form.reference || undefined, notes: form.notes || undefined }); setForm({ companyId: '', amount: '', status: 'PENDING', reference: '', notes: '' }); setShowForm(false); await load(); } catch (err) { setError(extractError(err, 'Could not record payment')); } finally { setSaving(false); } };

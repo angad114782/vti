@@ -7,7 +7,6 @@ import Attendance from '../models/Attendance';
 import Payslip from '../models/Payslip';
 import Expense from '../models/Expense';
 import Document from '../models/Document';
-import LeaveLedger from '../models/LeaveLedger';
 import LeaveBalance from '../models/LeaveBalance';
 import { parsePagination, paginationMeta } from '../utils/query';
 import { buildWorkflowState } from '../utils/workflow';
@@ -225,7 +224,7 @@ export const getMyPayslips = async (req: AuthRequest, res: Response): Promise<vo
     if (!emp) { res.status(404).json({ message: 'Employee not found' }); return; }
 
     const payslips = await Payslip.find({ companyId: emp.get('companyId'), employeeId: emp._id }).sort({ year: -1, month: -1, _id: -1 }).lean();
-    res.json(payslips);
+    res.json(payslips.map((p: any) => ({ ...p, id: p._id.toString() })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Internal server error' });

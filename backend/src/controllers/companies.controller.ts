@@ -104,7 +104,7 @@ export const getCompany = async (req: Request, res: Response): Promise<void> => 
 export const createCompany = async (req: Request, res: Response): Promise<void> => {
   try {
     const {
-      name, industry, email, phone, address, timezone, plan, status, maxUsers, planExpiry,
+      name, industry, email, phone, address, timezone, plan, status, planExpiry,
       adminName, adminEmail, adminPassword, paymentStatus, paymentReference, paymentNotes, paymentDate,
     } = req.body as Record<string, string>;
 

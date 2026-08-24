@@ -13,6 +13,8 @@ const supportTicketSchema = new Schema({
   description: { type: String, required: true },
   priority: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'], default: 'MEDIUM' },
   status: { type: String, enum: ['PENDING', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'], default: 'PENDING' },
+  // Monotonic transition number used for idempotent status notifications.
+  statusRevision: { type: Number, default: 0, min: 0 },
   assignedTo: { type: Schema.Types.ObjectId, ref: 'User' },
   slaDueAt: Date,
   resolvedAt: Date,

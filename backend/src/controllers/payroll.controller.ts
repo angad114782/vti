@@ -72,6 +72,28 @@ export const getSalaryStructures = async (req: Request, res: Response) => {
   res.json(result);
 };
 
+/** Creates a new effective salary revision for an employee in this company. */
+export const upsertSalaryStructure = async (req: Request, res: Response) => {
+  const companyId = requireCompanyId(req);
+  const { employeeId, annualCtc, basicAnnual, allowancesAnnual, deductionsAnnual, effectiveFrom } = req.body as {
+    employeeId: string; annualCtc: number; basicAnnual?: number; allowancesAnnual?: number; deductionsAnnual?: number; effectiveFrom?: string;
+  };
+  const employee = await Employee.findOne({ _id: employeeId, companyId });
+  if (!employee) { res.status(404).json({ message: 'Employee not found' }); return; }
+  const revisedAt = effectiveFrom ? new Date(effectiveFrom) : new Date();
+  if (Number.isNaN(revisedAt.getTime())) { res.status(400).json({ message: 'Invalid effective date' }); return; }
+  const structure = await SalaryStructure.create({
+    employeeId: employee._id, companyId, role: employee.designation ?? 'Employee', employmentType: employee.employmentType,
+    annualCtc, basicAnnual, allowancesAnnual: allowancesAnnual ?? 0, deductionsAnnual: deductionsAnnual ?? 0,
+    effectiveFrom: revisedAt, lastRevised: revisedAt,
+  });
+  employee.annualCtc = annualCtc;
+  await employee.save();
+  invalidatePrefix(`payroll:salaries:${companyId}`);
+  logActivity(req, `Updated salary structure for ${employee.employeeId}`, 'Payroll');
+  res.status(201).json(structure);
+};
+
 export const getPayslips = async (req: Request, res: Response) => {
   const companyId = getCompanyId(req);
   const { search, month, year, department, employmentType } = req.query as Record<string, string>;
@@ -109,7 +131,17 @@ export const getPayslips = async (req: Request, res: Response) => {
       Payslip.countDocuments(where),
     ]);
 
-    return { payslips, pagination: paginationMeta(total, page, limit) };
+    return {
+      payslips: payslips.map((p: any) => ({
+        ...p.toJSON(),
+        employee: p.employeeId ? {
+          id: p.employeeId._id?.toString() ?? p.employeeId.id,
+          employeeId: p.employeeId.employeeId,
+          user: { name: p.employeeId.userId?.name ?? 'Employee' },
+        } : null,
+      })),
+      pagination: paginationMeta(total, page, limit),
+    };
   }, 900);
 
   res.json(result);

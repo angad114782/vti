@@ -3,20 +3,21 @@ import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { getEmployees, getEmployee, getEmployeeHistory, createEmployee, updateEmployee, employeeAction, getDepartments } from '../controllers/employees.controller';
 import { getLeaves, updateLeaveStatus, leaveAction } from '../controllers/leaves.controller';
 import { getApprovals, updateApproval } from '../controllers/approvals.controller';
-import { getSalaryStructures, getPayslips, runPayroll, finalizePayroll, markPayslipPaid, downloadPayslip } from '../controllers/payroll.controller';
+import { getSalaryStructures, upsertSalaryStructure, getPayslips, runPayroll, finalizePayroll, markPayslipPaid, downloadPayslip } from '../controllers/payroll.controller';
 import { getDocuments, createDocument, deleteDocument } from '../controllers/documents.controller';
 import { getAttendanceOverview, getAttendanceRecords, createAttendanceRecord } from '../controllers/attendance.controller';
 import { getAttendanceCorrections, reviewAttendanceCorrection } from '../controllers/attendanceCorrections.controller';
 import { getShifts, createShift, updateShift } from '../controllers/shifts.controller';
 import { listOffices, createOffice, listDepartments, createDepartment, listHolidays, createHoliday, deleteHoliday, getAttendancePolicy, updateAttendancePolicy } from '../controllers/office.controller';
 import { getWorkforceReport, getLeaveReport, getPayrollReport, getAttendanceReport } from '../controllers/workflows.controller';
-import { validateBody, createEmployeeSchema, updateEmployeeSchema, updateLeaveStatusSchema, updateApprovalSchema, createDocumentSchema, createAttendanceSchema, runPayrollSchema, createShiftSchema, updateShiftSchema, workflowActionSchema, employeeActionSchema, reviewAttendanceCorrectionSchema } from '../utils/validate';
+import { validateBody, createEmployeeSchema, updateEmployeeSchema, updateLeaveStatusSchema, updateApprovalSchema, createDocumentSchema, createAttendanceSchema, runPayrollSchema, upsertSalaryStructureSchema, createShiftSchema, updateShiftSchema, workflowActionSchema, employeeActionSchema, reviewAttendanceCorrectionSchema, createOfficeSchema, createDepartmentSchema, createHolidaySchema, updateAttendancePolicySchema, validateObjectIdParam } from '../utils/validate';
 import { uploadDocument, persistUpload } from '../middleware/upload';
 import { requireModule } from '../middleware/requireModule';
 import { requirePermission } from '../middleware/requirePermission';
 import { requireSubscriptionAccess } from '../utils/subscriptionAccess';
 
 const router = Router();
+router.param('id', validateObjectIdParam);
 router.use(authenticate, requireSubscriptionAccess);
 
 const hrOnly = requireRole('HR', 'SUPER_ADMIN', 'COMPANY_ADMIN');
@@ -40,14 +41,14 @@ router.patch('/attendance/corrections/:id', hrOnly, requirePermission('Attendanc
 
 // Office masters and attendance policy
 router.get('/offices', managerAccess, listOffices);
-router.post('/offices', hrOnly, createOffice);
+router.post('/offices', hrOnly, validateBody(createOfficeSchema), createOffice);
 router.get('/departments/master', managerAccess, listDepartments);
-router.post('/departments/master', hrOnly, createDepartment);
+router.post('/departments/master', hrOnly, validateBody(createDepartmentSchema), createDepartment);
 router.get('/holidays', managerAccess, listHolidays);
-router.post('/holidays', hrOnly, createHoliday);
+router.post('/holidays', hrOnly, validateBody(createHolidaySchema), createHoliday);
 router.delete('/holidays/:id', hrOnly, deleteHoliday);
 router.get('/attendance-policy', managerAccess, getAttendancePolicy);
-router.put('/attendance-policy', hrOnly, updateAttendancePolicy);
+router.put('/attendance-policy', hrOnly, validateBody(updateAttendancePolicySchema), updateAttendancePolicy);
 
 // Leaves
 router.get('/leaves', managerAccess, requirePermission('Approvals — View'), requireModule('Leave Management'), getLeaves);
@@ -60,6 +61,7 @@ router.patch('/approvals/:id', managerAccess, requirePermission('Approvals — A
 
 // Payroll — HR only; requires Payroll module enabled for the company
 router.get('/payroll/salary', hrOnly, requirePermission('Payroll — View'), requireModule('Payroll'), getSalaryStructures);
+router.post('/payroll/salary', hrOnly, requirePermission('Payroll — Process'), requireModule('Payroll'), validateBody(upsertSalaryStructureSchema), upsertSalaryStructure);
 router.get('/payroll/payslips', hrOnly, requirePermission('Payroll — View'), requireModule('Payroll'), getPayslips);
 router.get('/payroll/payslips/:id/download', hrOnly, requirePermission('Payroll — View'), requireModule('Payroll'), downloadPayslip);
 router.post('/payroll/run', hrOnly, requirePermission('Payroll — Process'), requireModule('Payroll'), validateBody(runPayrollSchema), runPayroll);

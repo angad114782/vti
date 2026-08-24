@@ -1,18 +1,7 @@
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
 import crypto from 'crypto';
 import { storeUploadedFile } from '../utils/objectStorage';
-
-// Base directory for uploads
-const UPLOAD_BASE_DIR = path.join(__dirname, '..', '..', 'uploads');
-
-// Ensure base upload directory and subdirectories exist
-const ensureDirExists = (dirPath: string) => {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  }
-};
 
 const storage = multer.memoryStorage();
 

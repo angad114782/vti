@@ -161,7 +161,7 @@ export const createEmployee = async (req: Request, res: Response) => {
   const generatedPassword = createAccess ? crypto.randomBytes(12).toString('base64url') : '';
   const hashedPassword = createAccess ? await bcrypt.hash(generatedPassword, 10) : '';
 
-  const { user, emp } = await withTransaction(async (session) => {
+  const { emp } = await withTransaction(async (session) => {
     const createdUsers: any = createAccess ? (await User.create([{ email, password: hashedPassword, name, role: (role || 'EMPLOYEE') as any, companyId, accountStatus: 'INVITED' }], { session }))[0] : null;
     const [createdEmployees] = await Employee.create([{
       employeeId, userId: createdUsers?._id, name, email: email || undefined, companyId, department, departmentId, designation, shiftType, shiftTiming,

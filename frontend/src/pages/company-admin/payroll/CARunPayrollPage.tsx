@@ -1,20 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Users, Home, Download, Loader2 } from 'lucide-react';
+import { CheckCircle2, Home, Download, Loader2 } from 'lucide-react';
 import { hrApi } from '../../../api/hr';
+import { useEmployees } from '../../../hooks/queries/useHrQueries';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const YEARS  = ['2024','2025','2026'];
-
-interface Toggle { label: string; enabled: boolean }
-
-const INIT_TOGGLES: Toggle[] = [
-  { label: 'Overtime',         enabled: true  },
-  { label: 'Bonus',            enabled: true  },
-  { label: 'Travel Expense',   enabled: false },
-  { label: 'Accommodation',    enabled: true  },
-  { label: 'Food Expense',     enabled: false },
-];
 
 function StepCircle({ n, label, active, done }: { n: number; label: string; active: boolean; done: boolean }) {
   return (
@@ -36,25 +27,27 @@ function StepLine({ done }: { done: boolean }) {
 
 export default function CARunPayrollPage() {
   const navigate = useNavigate();
+  const today = new Date();
   const [step,    setStep]    = useState(1);
-  const [month,   setMonth]   = useState('February');
-  const [year,    setYear]    = useState('2026');
-  const [empType, setEmpType] = useState<'permanent' | 'contract'>('permanent');
-  const [toggles, setToggles] = useState<Toggle[]>(INIT_TOGGLES);
+  const [month,   setMonth]   = useState(MONTHS[today.getMonth()]!);
+  const [year,    setYear]    = useState(String(today.getFullYear()));
   const [locked,  setLocked]  = useState(false);
   const [saving,  setSaving]  = useState(false);
   const [error,   setError]   = useState('');
   const [result,  setResult]  = useState<{ created: number; skipped: number } | null>(null);
 
-  const toggleItem = (i: number) =>
-    setToggles((p) => p.map((t, idx) => idx === i ? { ...t, enabled: !t.enabled } : t));
+  const { data: employeesData, isLoading: employeesLoading } = useEmployees({ limit: '200', status: 'Active' });
+  const eligibleEmployees = employeesData?.employees ?? [];
 
   const handleRunPayroll = async () => {
     setSaving(true);
     setError('');
     try {
       const monthNumber = MONTHS.indexOf(month) + 1;
-      const { data } = await hrApi.runPayroll({ month: monthNumber, year: Number(year) });
+      if (employeesLoading) { setError('Employee records are still loading. Please try again.'); return; }
+      if (!eligibleEmployees.length) { setError('No active employees found for this run.'); return; }
+      const { data } = await hrApi.runPayroll({ month: monthNumber, year: Number(year), employeeIds: eligibleEmployees.map((employee) => employee.id) });
+      await hrApi.finalizePayroll(data.runId);
       setResult({ created: data.created, skipped: data.skipped });
       setLocked(true);
     } catch {
@@ -79,8 +72,8 @@ export default function CARunPayrollPage() {
           <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#f0fdf4', border: '2px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <CheckCircle2 size={32} color="#16a34a" />
           </div>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginBottom: '10px' }}>Payroll Locked Successfully!</h2>
-          <p style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.6 }}>{month} {year} payroll has been processed. You can now review generated payslips.</p>
+          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginBottom: '10px' }}>Payroll Finalized Successfully!</h2>
+          <p style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.6 }}>{month} {year} payroll has been finalized. Payslips are now available to employees.</p>
           {result && (
             <div style={{ marginTop: '16px', padding: '12px 14px', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', textAlign: 'left' }}>
               <p style={{ fontSize: '12px', color: '#0f172a', fontWeight: 700 }}>Run summary</p>
@@ -141,24 +134,6 @@ export default function CARunPayrollPage() {
             </div>
           </div>
 
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '10px' }}>Employee Type</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <button
-                onClick={() => setEmpType('permanent')}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px', border: `2px solid ${empType === 'permanent' ? '#0d7470' : '#e2e8f0'}`, borderRadius: '10px', backgroundColor: empType === 'permanent' ? '#0d7470' : 'white', color: empType === 'permanent' ? 'white' : '#64748b', fontSize: '13px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
-              >
-                <Users size={15} /> Permanent Staff
-              </button>
-              <button
-                onClick={() => setEmpType('contract')}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px', border: `2px solid ${empType === 'contract' ? '#0d7470' : '#e2e8f0'}`, borderRadius: '10px', backgroundColor: empType === 'contract' ? '#0d7470' : 'white', color: empType === 'contract' ? 'white' : '#64748b', fontSize: '13px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
-              >
-                <Users size={15} /> Contract Workers
-              </button>
-            </div>
-          </div>
-
           <button
             onClick={() => setStep(2)}
             style={{ width: '100%', padding: '13px', backgroundColor: '#0d4a47', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
@@ -172,23 +147,9 @@ export default function CARunPayrollPage() {
       {step === 2 && (
         <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px' }}>
           <p style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
-            {month} {year} — {empType === 'permanent' ? 'Permanent Staff' : 'Contract Workers'}
+            {month} {year} — All active employees
           </p>
-          <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '20px' }}>Enable or disable components before finalising.</p>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-            {toggles.map((t, i) => (
-              <div key={t.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: i < toggles.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
-                <span style={{ fontSize: '13px', fontWeight: 500, color: '#374151' }}>{t.label}</span>
-                <button
-                  onClick={() => toggleItem(i)}
-                  style={{ width: '44px', height: '24px', borderRadius: '12px', border: 'none', backgroundColor: t.enabled ? '#0d7470' : '#cbd5e1', cursor: 'pointer', position: 'relative', transition: 'background-color 0.2s', flexShrink: 0 }}
-                >
-                  <div style={{ position: 'absolute', top: '3px', left: t.enabled ? '22px' : '3px', width: '18px', height: '18px', borderRadius: '50%', backgroundColor: 'white', transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-                </button>
-              </div>
-            ))}
-          </div>
+          <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '20px' }}>This run includes {eligibleEmployees.length} active employee{eligibleEmployees.length === 1 ? '' : 's'}. Amounts are calculated from each employee’s saved salary structure, attendance, overtime, and approved reimbursements.</p>
 
           <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
             <button onClick={() => setStep(1)} style={{ padding: '12px 20px', border: '1.5px solid #e2e8f0', borderRadius: '10px', backgroundColor: 'white', color: '#374151', fontSize: '13px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>← Back</button>
@@ -210,8 +171,7 @@ export default function CARunPayrollPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               {[
                 { label: 'Period',        value: `${month} ${year}` },
-                { label: 'Employee Type', value: empType === 'permanent' ? 'Permanent Staff' : 'Contract Workers' },
-                { label: 'Components',    value: toggles.filter((t) => t.enabled).map((t) => t.label).join(', ') },
+                { label: 'Employees',     value: `${eligibleEmployees.length} active employee${eligibleEmployees.length === 1 ? '' : 's'}` },
               ].map(({ label, value }) => (
                 <div key={label}>
                   <p style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</p>

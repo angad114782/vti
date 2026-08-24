@@ -48,6 +48,9 @@ export const qk = {
     support:       (p?: object) => ['sa', 'support', p],
     modules:       ()           => ['sa', 'modules'],
   },
+  support: {
+    comments: (id: string) => ['support', 'comments', id],
+  },
   mgr: {
     workforce:  (p?: object)              => ['mgr', 'workforce', p],
     attendance: (p?: object)              => ['mgr', 'attendance', p],

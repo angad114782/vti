@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import Document from '../models/Document';
 import { escapeRegex, parsePagination, paginationMeta } from '../utils/query';
 import { logActivity } from '../utils/activity';
-import { getCompanyId, getAuth } from '../utils/authContext';
+import { getAuth } from '../utils/authContext';
 import { validateId } from '../utils/validate';
 import { requireCompanyId } from '../utils/scope';
 

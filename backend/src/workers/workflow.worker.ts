@@ -2,7 +2,7 @@ import LeaveRequest from '../models/LeaveRequest';
 import Expense from '../models/Expense';
 import Approval from '../models/Approval';
 import User from '../models/User';
-import Notification from '../models/Notification';
+import { createNotifications } from '../notifications/service';
 
 let timer: NodeJS.Timeout | undefined;
 let running = false;
@@ -10,13 +10,20 @@ let running = false;
 async function notifyApprovers(companyId: unknown, role: string, entityType: string, entityId: unknown, title: string, message: string, dedupeKey: string) {
   const users = await User.find({ companyId, role, isActive: true } as any).select('_id').lean();
   if (!users.length) return;
-  await Notification.bulkWrite(users.map((user) => ({
-    updateOne: {
-      filter: { companyId, dedupeKey: `${dedupeKey}:${user._id}` },
-      update: { $setOnInsert: { userId: user._id, companyId, type: 'WORKFLOW', title, message, entityType, entityId, dedupeKey: `${dedupeKey}:${user._id}` } },
-      upsert: true,
-    },
-  })) as any);
+  await createNotifications({
+    eventType: 'workflow.approval.escalated',
+    category: 'WORKFLOW',
+    severity: 'WARNING',
+    title,
+    message,
+    recipientIds: users.map((user) => String(user._id)),
+    eventKey: dedupeKey,
+    groupKey: `${entityType}:${String(entityId)}`,
+    entityType,
+    entityId,
+    companyId,
+    action: { type: 'workflow.open', entityType },
+  });
 }
 
 async function processCollection(Model: any, entityType: string) {

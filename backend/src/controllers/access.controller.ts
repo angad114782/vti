@@ -4,7 +4,6 @@ import RolePermission from '../models/RolePermission';
 import Module from '../models/Module';
 import CompanyModule from '../models/CompanyModule';
 import { DEFAULT_PERMISSIONS } from '../config/access';
-import Company from '../models/Company';
 import { getSubscriptionStatus, synchronizeCompanySubscription } from '../utils/subscriptionAccess';
 
 export const getMyAccess = async (req: AuthRequest, res: Response): Promise<void> => {

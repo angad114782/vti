@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppError, isAppError } from './AppError';
+import { isAppError } from './AppError';
+import { errorContext, logger } from './logger';
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -19,15 +20,17 @@ export function errorHandler(
   if (isAppError(err)) {
     res.status(err.statusCode).json({
       success: false,
+      message: err.message,
       error: { code: err.code, message: err.message, requestId },
     });
     return;
   }
 
   // Unknown error — log full details, return generic message in prod
-  console.error('[ErrorHandler]', { requestId, err });
+  logger.error('http.request.failed', { requestId, ...errorContext(err) });
   res.status(500).json({
     success: false,
+    message: isProd ? 'Internal server error' : String(err instanceof Error ? err.message : err),
     error: {
       code: 'INTERNAL_ERROR',
       message: isProd ? 'Internal server error' : String(err instanceof Error ? err.message : err),

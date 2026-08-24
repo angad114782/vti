@@ -15,12 +15,13 @@ import { leaveAction } from '../controllers/leaves.controller';
 import { selfCheckIn, selfCheckOut, getMyTodayStatus } from '../controllers/attendance.controller';
 import { downloadPayslip } from '../controllers/payroll.controller';
 import { createAttendanceCorrection } from '../controllers/attendanceCorrections.controller';
-import { validateBody, applyLeaveSchema, submitExpenseSchema, updateProfileSchema, workflowActionSchema, createAttendanceCorrectionSchema } from '../utils/validate';
+import { validateBody, applyLeaveSchema, submitExpenseSchema, updateProfileSchema, workflowActionSchema, createAttendanceCorrectionSchema, validateObjectIdParam } from '../utils/validate';
 import { uploadReceipt, persistUpload } from '../middleware/upload';
 import { requireModule } from '../middleware/requireModule';
 import { requireSubscriptionAccess } from '../utils/subscriptionAccess';
 
 const router = Router();
+router.param('id', validateObjectIdParam);
 
 router.use(authenticate, requireRole('EMPLOYEE', 'HR', 'SUPER_ADMIN'), requireSubscriptionAccess);
 

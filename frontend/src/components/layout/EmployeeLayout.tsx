@@ -1,9 +1,9 @@
 import { Outlet, Navigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import EmployeeSidebar from './EmployeeSidebar';
-import { Bell } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import GlobalSearch from '../search/GlobalSearch';
+import NotificationBell from '../notifications/NotificationBell';
 
 const avatarColors = [
   { bg: '#eef2ff', color: '#6366f1' }, { bg: '#f0fdf4', color: '#10b981' },
@@ -28,10 +28,7 @@ export default function EmployeeLayout() {
           <GlobalSearch />
           <div style={{ flex: 1 }} />
           <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>{user.role === 'SUPER_ADMIN' ? 'All Companies' : `${user.company?.name ?? 'Company'}${user.company?.companyCode ? ` (${user.company.companyCode})` : ''}`}</span>
-          <button style={{ position: 'relative', width: '34px', height: '34px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <Bell size={15} color="#64748b" />
-            <span style={{ position: 'absolute', top: '6px', right: '7px', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ef4444' }} />
-          </button>
+          <NotificationBell />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ textAlign: 'right' }}>
               <p style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{user.name}</p>

@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Employee from '../models/Employee';
 import Attendance from '../models/Attendance';
-import LeaveRequest from '../models/LeaveRequest';
 import Company from '../models/Company';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { parsePagination, paginationMeta } from '../utils/query';
@@ -31,7 +30,6 @@ export const getAttendanceOverview = async (req: Request, res: Response): Promis
     if (!companyId) { res.status(400).json({ message: 'Company context required' }); return; }
 
     const now   = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const timezone = await getCompanyTimezone(companyId);
     const todayStr = businessDateFor(now, timezone);
 
@@ -204,7 +202,6 @@ export const selfCheckIn = async (req: AuthRequest, res: Response): Promise<void
 
     const now   = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
     const timezone = await getCompanyTimezone(emp.companyId);
     const businessDate = businessDateFor(now, timezone);
     const existing = await Attendance.findOne({ companyId: emp.companyId, employeeId: emp._id, businessDate }).lean();
@@ -251,7 +248,6 @@ export const selfCheckOut = async (req: AuthRequest, res: Response): Promise<voi
     if (!emp) { res.status(404).json({ message: 'Employee not found' }); return; }
 
     const now   = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const timezone = await getCompanyTimezone(emp.companyId);
     const businessDate = businessDateFor(now, timezone);
@@ -299,8 +295,6 @@ export const getMyTodayStatus = async (req: AuthRequest, res: Response): Promise
     if (!emp) { res.status(404).json({ message: 'Employee not found' }); return; }
 
     const now   = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
     const timezone = await getCompanyTimezone(emp.companyId);
     const businessDate = businessDateFor(now, timezone);
     const record = await Attendance.findOne({ companyId: emp.companyId, employeeId: emp._id, businessDate }).lean();

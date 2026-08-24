@@ -4,6 +4,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { useAuthStore } from './store/authStore';
 import { queryClient } from './lib/queryClient';
+import { SocketProvider } from './context/SocketContext';
+import { NotificationProvider } from './components/notifications/NotificationProvider';
 
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -124,6 +126,8 @@ function RoleRedirect() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+    <SocketProvider>
+    <NotificationProvider>
     <BrowserRouter>
       <Toaster position="top-right" richColors closeButton />
       <Suspense fallback={<PageSpinner />}>
@@ -234,6 +238,8 @@ export default function App() {
         </Routes>
       </Suspense>
     </BrowserRouter>
+    </NotificationProvider>
+    </SocketProvider>
     </QueryClientProvider>
   );
 }

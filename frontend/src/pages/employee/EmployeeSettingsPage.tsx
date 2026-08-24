@@ -20,7 +20,10 @@ interface Profile {
   employeeId: string; department: string | null; designation: string | null;
   shiftTiming: string | null; joiningDate: string | null; employmentType: string;
   accountHolder: string | null; bankName: string | null; branchName: string | null;
-  user: { name: string; email: string };
+  // The employee profile endpoint populates the account relation as `userId`.
+  // Keep `user` as an optional compatibility field for any legacy payloads.
+  user?: { name: string; email: string } | null;
+  userId?: { name: string; email: string } | null;
 }
 
 const fieldStyle: React.CSSProperties = { width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', outline: 'none', fontFamily: 'Inter, sans-serif', color: '#374151', backgroundColor: '#f8fafc', boxSizing: 'border-box' };
@@ -37,14 +40,15 @@ export default function EmployeeSettingsPage() {
 
   const { data: profileRaw } = useMyProfile();
   const profile = profileRaw as Profile | null | undefined;
+  const profileUser = profile?.user ?? profile?.userId ?? user ?? null;
 
   useEffect(() => {
-    if (profile && !formInit) {
-      setEditName(profile.user.name);
-      setEditEmail(profile.user.email);
+    if (profileUser && !formInit) {
+      setEditName(profileUser.name ?? '');
+      setEditEmail(profileUser.email ?? '');
       setFormInit(true);
     }
-  }, [profile, formInit]);
+  }, [profileUser, formInit]);
 
   const name = user?.name ?? 'Employee';
   const av   = getAv(name);

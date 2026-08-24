@@ -23,6 +23,29 @@ export function validateBody<T extends ZodSchema>(schema: T) {
   };
 }
 
+/** Middleware factory for route parameters such as resource IDs. */
+export function validateParams<T extends ZodSchema>(schema: T) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      res.status(400).json({ message: 'Validation error', errors: result.error.flatten().fieldErrors });
+      return;
+    }
+    req.params = result.data as typeof req.params;
+    next();
+  };
+}
+
+/** Express router.param handler for any MongoDB resource identifier. */
+export function validateObjectIdParam(_req: Request, _res: Response, next: NextFunction, value: string): void {
+  try {
+    validateId(value);
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 // ── Auth ────────────────────────────────────────────────────────────────────
 export const loginSchema = z.object({
   email: z.string().email(),
@@ -184,7 +207,7 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   role: userRoleEnum.optional(),
   isActive: z.boolean().optional(),
-});
+}).refine((value) => Object.keys(value).length > 0, { message: 'At least one user field is required' });
 
 // ── Subscriptions / Plans ────────────────────────────────────────────────────
 export const createPlanSchema = z.object({
@@ -232,11 +255,152 @@ export const checkoutSchema = z.object({
 });
 export const verifyEmailSchema = z.object({ token: z.string().min(32) });
 
+// Support and notifications
+const supportStatusEnum = z.enum(['PENDING', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']);
+const supportPriorityEnum = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+export const idParamsSchema = z.object({ id: objectIdSchema });
+export const createSupportTicketSchema = z.object({
+  companyId: objectIdSchema.optional(),
+  category: z.string().trim().min(1).max(100),
+  subject: z.string().trim().min(1).max(200),
+  description: z.string().trim().min(1).max(5000),
+  priority: supportPriorityEnum.optional(),
+});
+export const updateSupportTicketSchema = z.object({
+  status: supportStatusEnum.optional(),
+  priority: supportPriorityEnum.optional(),
+  assignedTo: objectIdSchema.nullable().optional(),
+}).refine((value) => Object.keys(value).length > 0, { message: 'At least one update is required' });
+export const addSupportCommentSchema = z.object({
+  body: z.string().trim().min(1).max(5000),
+  clientMessageId: z.string().uuid().optional(),
+  isInternal: z.boolean().optional(),
+});
+export const markNotificationsReadSchema = z.object({ ids: z.array(objectIdSchema).min(1).max(100) });
+export const updateNotificationPreferencesSchema = z.object({
+  preferences: z.record(z.string().min(1).max(120), z.boolean()).refine((value) => Object.keys(value).length <= 100, 'Too many preferences'),
+});
+
+// Office masters, attendance policy, and platform administration
+const timeOfDaySchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Time must use HH:MM format');
+export const createOfficeSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  code: z.string().trim().min(1).max(20),
+  address: z.string().trim().max(500).optional(),
+  timezone: z.string().trim().min(1).max(100).optional(),
+});
+export const createDepartmentSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  code: z.string().trim().min(1).max(20).optional(),
+});
+export const createHolidaySchema = z.object({
+  dateKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateKey must be YYYY-MM-DD'),
+  name: z.string().trim().min(1).max(120),
+  type: z.string().trim().min(1).max(50).optional(),
+  isOptional: z.boolean().optional(),
+});
+export const updateAttendancePolicySchema = z.object({
+  standardStart: timeOfDaySchema.optional(),
+  standardEnd: timeOfDaySchema.optional(),
+  graceMinutes: z.coerce.number().int().min(0).max(240).optional(),
+  overtimeAfterMinutes: z.coerce.number().int().min(0).max(1440).optional(),
+  breakMinutes: z.coerce.number().int().min(0).max(720).optional(),
+  weeklyOffs: z.array(z.coerce.number().int().min(0).max(6)).min(1).max(7).optional(),
+}).refine((value) => Object.keys(value).length > 0, { message: 'At least one policy setting is required' });
+
+const platformSettingsSectionSchema = z.record(z.string().trim().min(1).max(100), z.unknown())
+  .refine((value) => Object.keys(value).length <= 100, 'Too many settings in a section');
+export const updatePlatformSettingsSchema = z.object({
+  general: platformSettingsSectionSchema.optional(),
+  security: platformSettingsSectionSchema.optional(),
+  notifications: platformSettingsSectionSchema.optional(),
+  system: platformSettingsSectionSchema.optional(),
+}).refine((value) => Object.keys(value).length > 0, { message: 'At least one settings section is required' });
+
+// Super-admin module and role-permission administration
+const companyRoleSchema = z.enum(['COMPANY_ADMIN', 'HR', 'SUPERVISOR', 'MANAGER', 'FINANCE', 'EMPLOYEE']);
+const modulePlanSchema = z.enum(['BASIC', 'PRO', 'ENTERPRISE']);
+const permissionSchema = z.enum([
+  'Dashboard', 'Attendance â€” View', 'Attendance â€” Edit', 'Workforce â€” View', 'Workforce â€” Add/Edit',
+  'Payroll â€” View', 'Payroll â€” Process', 'Approvals â€” View', 'Approvals â€” Action', 'Reports â€” View',
+  'Reports â€” Download', 'Settings â€” Company', 'Settings â€” Roles', 'Settings â€” Workflows',
+]);
+export const toggleModuleSchema = z.object({
+  companyId: objectIdSchema,
+  moduleId: objectIdSchema,
+  isEnabled: z.boolean(),
+});
+export const createModuleSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(1000).optional(),
+  availableFor: z.array(modulePlanSchema).max(3).optional(),
+});
+export const updateModuleSchema = createModuleSchema.partial()
+  .refine((value) => Object.keys(value).length > 0, { message: 'At least one module field is required' });
+export const updateRolePermissionSchema = z.object({
+  role: companyRoleSchema,
+  permission: permissionSchema,
+  isGranted: z.boolean(),
+});
+export const createCompanyDepartmentSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  code: z.string().trim().min(1).max(20),
+});
+export const updateCompanyDepartmentSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  isActive: z.boolean().optional(),
+}).refine((value) => Object.keys(value).length > 0, { message: 'At least one department field is required' });
+export const provisionEmployeeAccountSchema = z.object({
+  email: z.string().trim().email().optional(),
+  role: companyRoleSchema.optional(),
+});
+export const updateCompanySettingsSchema = z.object({
+  name: z.string().trim().min(1).max(160).optional(),
+  industry: z.string().trim().max(120).optional(),
+  email: z.string().trim().email().optional().or(z.literal('')),
+  phone: z.string().trim().max(40).optional(),
+  address: z.string().trim().max(500).optional(),
+  timezone: z.string().trim().min(1).max(100).optional(),
+}).refine((value) => Object.keys(value).length > 0, { message: 'At least one company field is required' });
+export const toggleCompanyModuleSchema = z.object({ isEnabled: z.boolean() });
+export const updateCompanyRolePermissionsSchema = z.object({
+  role: companyRoleSchema,
+  permissions: z.record(permissionSchema, z.boolean())
+    .refine((value) => Object.keys(value).length > 0, 'At least one permission is required'),
+});
+
+const workflowTypeSchema = z.enum(['leave', 'expense', 'correction']);
+const workflowStepSchema = z.object({
+  order: z.coerce.number().int().min(1).max(10),
+  role: z.enum(['SUPERVISOR', 'MANAGER', 'HR', 'COMPANY_ADMIN']),
+  action: z.enum(['Review & Approve', 'Final Approval', 'Acknowledge', 'Notify Only']),
+  escalateAfter: z.coerce.number().int().min(0).max(720),
+});
+export const workflowTypeParamsSchema = z.object({ type: workflowTypeSchema });
+export const saveWorkflowSchema = z.object({
+  steps: z.array(workflowStepSchema).min(1).max(10),
+  autoEscalate: z.boolean(),
+  escalateHours: z.coerce.number().int().min(1).max(720),
+}).refine(
+  (value) => value.steps.every((step, index) => step.order === index + 1),
+  { message: 'Workflow steps must have sequential order values' },
+);
+export const delegateWorkflowSchema = z.object({ userId: objectIdSchema });
+
 // ── Payroll ──────────────────────────────────────────────────────────────────
 export const runPayrollSchema = z.object({
   month: z.coerce.number().int().min(1).max(12),
   year: z.coerce.number().int().min(2000).max(2100),
   employeeIds: z.array(z.string()).optional(),
+});
+
+export const upsertSalaryStructureSchema = z.object({
+  employeeId: z.string().min(1),
+  annualCtc: z.coerce.number().finite().min(0),
+  basicAnnual: z.coerce.number().finite().min(0).optional(),
+  allowancesAnnual: z.coerce.number().finite().min(0).optional(),
+  deductionsAnnual: z.coerce.number().finite().min(0).optional(),
+  effectiveFrom: z.string().datetime().optional(),
 });
 
 // ── Shifts ───────────────────────────────────────────────────────────────────

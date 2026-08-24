@@ -23,7 +23,11 @@ const drainQueue = (token: string | null, err: unknown) => {
 };
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const body = response.data as { success?: boolean; data?: unknown } | undefined;
+    if (body?.success === true && 'data' in body) response.data = body.data;
+    return response;
+  },
   async (error) => {
     if (import.meta.env.DEV) {
       console.error(
@@ -34,7 +38,7 @@ api.interceptors.response.use(
 
     const status = error.response?.status;
     if (status === 409) {
-      toast.error(error.response?.data?.message ?? 'This record changed. Refresh and try again.');
+      toast.error(error.response?.data?.error?.message ?? error.response?.data?.message ?? 'This record changed. Refresh and try again.');
     }
     if (status && status >= 500) {
       toast.error('Server error. Please try again.');
@@ -64,9 +68,16 @@ api.interceptors.response.use(
 
     try {
       const refreshToken = localStorage.getItem('refreshToken');
-      const { data } = await axios.post('/api/auth/refresh', { refreshToken });
+      const response = await axios.post('/api/auth/refresh', { refreshToken });
+      const data = response.data?.data ?? response.data;
       localStorage.setItem('accessToken', data.accessToken);
       localStorage.setItem('refreshToken', data.refreshToken);
+      window.dispatchEvent(new CustomEvent('auth:token-refreshed', {
+        detail: {
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+        },
+      }));
 
       drainQueue(data.accessToken, null);
       original.headers = { ...(original.headers ?? {}), Authorization: `Bearer ${data.accessToken}` };

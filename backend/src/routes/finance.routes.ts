@@ -5,12 +5,13 @@ import { getSalaryStructures, getPayslips, runPayroll, markPayslipPaid } from '.
 import { getAttendanceOverview } from '../controllers/attendance.controller';
 import { getExpenses, updateExpense } from '../controllers/expenses.controller';
 import { getWorkforceReport, getLeaveReport, getPayrollReport, getAttendanceReport } from '../controllers/workflows.controller';
-import { validateBody, updateExpenseSchema, runPayrollSchema } from '../utils/validate';
+import { validateBody, updateExpenseSchema, runPayrollSchema, validateObjectIdParam } from '../utils/validate';
 import { requireModule } from '../middleware/requireModule';
 import { requirePermission } from '../middleware/requirePermission';
 import { requireSubscriptionAccess } from '../utils/subscriptionAccess';
 
 const router = Router();
+router.param('id', validateObjectIdParam);
 const financeAccess = requireRole('FINANCE', 'HR', 'SUPER_ADMIN');
 
 router.use(authenticate, financeAccess, requireSubscriptionAccess);

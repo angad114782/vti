@@ -4,6 +4,9 @@ import { type SalaryRow } from '../../../api/hr';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import PaginationBar from '../../../components/data/Pagination';
 import { useHrSalary } from '../../../hooks/queries/useHrQueries';
+import { hrApi } from '../../../api/hr';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fmtCtc = (n: number | null) => n ? `₹${n.toLocaleString('en-IN')}` : '—';
@@ -15,6 +18,8 @@ export default function CASalaryStructurePage() {
   const [editEmp, setEditEmp] = useState<SalaryRow | null>(null);
   const [editCTC, setEditCTC] = useState('');
   const [page,    setPage]    = useState(1);
+  const [saving,  setSaving]  = useState(false);
+  const queryClient = useQueryClient();
   const limit = 20;
 
   const debouncedSearch = useDebouncedValue(search, 500);
@@ -29,6 +34,18 @@ export default function CASalaryStructurePage() {
   const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
 
   const openEdit = (e: SalaryRow) => { setEditEmp(e); setEditCTC(String(e.annualCtc ?? '')); };
+  const saveSalary = async () => {
+    if (!editEmp || !Number.isFinite(Number(editCTC)) || Number(editCTC) < 0) { toast.error('Enter a valid annual CTC'); return; }
+    setSaving(true);
+    try {
+      await hrApi.saveSalary({ employeeId: editEmp.id, annualCtc: Number(editCTC) });
+      await queryClient.invalidateQueries({ queryKey: ['hr', 'salary'] });
+      setEditEmp(null);
+      toast.success('Salary structure saved');
+    } catch {
+      toast.error('Unable to save salary structure');
+    } finally { setSaving(false); }
+  };
 
   const selectStyle: React.CSSProperties = {
     padding: '8px 28px 8px 10px', border: '1px solid #e2e8f0', borderRadius: '8px',
@@ -140,7 +157,7 @@ export default function CASalaryStructurePage() {
             </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
               <button onClick={() => setEditEmp(null)} style={{ flex: 1, padding: '9px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>Cancel</button>
-              <button onClick={() => setEditEmp(null)} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: '8px', backgroundColor: '#0d7470', color: 'white', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>Save Changes</button>
+              <button onClick={() => void saveSalary()} disabled={saving} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: '8px', backgroundColor: saving ? '#94a3b8' : '#0d7470', color: 'white', fontSize: '12px', fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Inter, sans-serif' }}>{saving ? 'Saving…' : 'Save Changes'}</button>
             </div>
           </div>
         </div>

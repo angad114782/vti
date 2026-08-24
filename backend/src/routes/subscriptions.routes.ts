@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { getSubscriptions, getPlans, createPlan, updatePlan, deletePlan, assignPlan, updateSubscription, getRevenueTrend } from '../controllers/subscriptions.controller';
 import { authenticate, requireRole } from '../middleware/auth.middleware';
-import { validateBody, createPlanSchema, updatePlanSchema, assignPlanSchema, updateSubscriptionSchema } from '../utils/validate';
+import { validateBody, createPlanSchema, updatePlanSchema, assignPlanSchema, updateSubscriptionSchema, validateObjectIdParam } from '../utils/validate';
 
 const router = Router();
+router.param('id', validateObjectIdParam);
 router.use(authenticate, requireRole('SUPER_ADMIN'));
 
 router.get('/', getSubscriptions);

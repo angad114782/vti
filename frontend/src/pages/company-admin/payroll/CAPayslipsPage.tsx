@@ -24,9 +24,10 @@ const fmt = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const ini = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
 export default function CAPayslipsPage() {
+  const today = new Date();
   const [search,      setSearch]      = useState('');
-  const [month,       setMonth]       = useState('February');
-  const [year,        setYear]        = useState('2026');
+  const [month,       setMonth]       = useState(MONTHS[today.getMonth()]!);
+  const [year,        setYear]        = useState(String(today.getFullYear()));
   const [dept,        setDept]        = useState('All Departments');
   const [type,        setType]        = useState('All Employees');
   const [page,        setPage]        = useState(1);

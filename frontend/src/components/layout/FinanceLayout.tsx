@@ -1,9 +1,10 @@
 import { Outlet, Navigate, useNavigate } from 'react-router-dom';
-import { Bell, RefreshCw, ChevronDown } from 'lucide-react';
+import { RefreshCw, ChevronDown } from 'lucide-react';
 import FinanceSidebar from './FinanceSidebar';
 import { useAuthStore } from '../../store/authStore';
 import { ErrorBoundary } from '../ErrorBoundary';
 import GlobalSearch from '../search/GlobalSearch';
+import NotificationBell from '../notifications/NotificationBell';
 
 const MONTH = new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
 
@@ -21,7 +22,7 @@ function TopBar() {
           <span style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>{MONTH}</span>
           <ChevronDown size={13} color="#94a3b8" />
         </div>
-        <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', display: 'flex' }}><Bell size={18} /></button>
+        <NotificationBell />
         <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', display: 'flex' }}><RefreshCw size={16} /></button>
         <div onClick={() => navigate('/finance/settings')} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
           <div style={{ textAlign: 'right' }}>

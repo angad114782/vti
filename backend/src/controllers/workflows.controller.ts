@@ -61,7 +61,6 @@ export const saveWorkflow = async (req: AuthRequest, res: Response): Promise<voi
       res.status(400).json({ message: 'Workflow must contain valid ordered steps' });
       return;
     }
-    const existing = await Workflow.findOne({ companyId: companyId as any, type: type as any }).select('version').lean();
     const workflow = await Workflow.findOneAndUpdate(
       { companyId: companyId as any, type: type as any },
       {
