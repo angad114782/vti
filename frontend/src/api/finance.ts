@@ -30,6 +30,9 @@ export const financeApi = {
     api.get<{ payslips: Payslip[]; pagination: Pagination }>('/finance/payslips', { params: p }),
   runPayroll: (data: { month: number; year: number; employeeIds?: string[] }) =>
     api.post<{ message: string; period: string; month: number; year: number; created: number; skipped: number }>('/finance/payroll/run', data),
+  downloadPayslip: (id: string) => api.get<Blob>(`/finance/payslips/${id}/download`, { responseType: 'blob' }),
+  markPayslipPaid: (id: string) => api.post<Payslip>(`/finance/payroll/payslips/${id}/pay`),
+  recalculatePayslip: (id: string) => api.post<Payslip>(`/finance/payroll/payslips/${id}/recalculate`),
   getWorkforceReport: () => api.get('/finance/reports/workforce'),
   getLeaveReport: (p?: { from?: string; to?: string }) => api.get('/finance/reports/leave', { params: p }),
   getPayrollReport: (p?: { from?: string; to?: string }) => api.get('/finance/reports/payroll', { params: p }),

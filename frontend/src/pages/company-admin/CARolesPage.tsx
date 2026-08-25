@@ -60,9 +60,9 @@ export default function CARolesPage() {
     if (permissionsData && !matrixLoaded) {
       if (permissionsData.length > 0) {
         const built: Matrix = { ...DEFAULT_MATRIX };
-        permissionsData.forEach(({ role, module, isGranted }: { role: string; module: string; isGranted: boolean }) => {
+        permissionsData.forEach(({ role, permission, isGranted }: { role: string; permission: string; isGranted: boolean }) => {
           if (!built[role]) built[role] = {};
-          built[role]![module] = isGranted;
+          built[role]![permission] = isGranted;
         });
         setMatrix(built);
       }

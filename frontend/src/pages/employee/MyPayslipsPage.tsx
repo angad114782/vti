@@ -11,7 +11,7 @@ const STATUS_META: Record<string, { bg: string; color: string }> = {
   Pending:    { bg: '#f1f5f9', color: '#475569' },
 };
 
-const fmtPay = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+const fmtPay = (n: number) => `INR ${Math.round(n).toLocaleString('en-IN')}`;
 
 export default function MyPayslipsPage() {
   const [viewPayslip, setViewPayslip] = useState<MyPayslip | null>(null);
@@ -122,6 +122,7 @@ export default function MyPayslipsPage() {
               <button onClick={() => setViewPayslip(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={18} /></button>
             </div>
             <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {viewPayslip.grossSalary === 0 && viewPayslip.netPay === 0 && <div style={{ padding: '10px 12px', borderRadius: '8px', backgroundColor: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', fontSize: '11px' }}>This payslip was generated before salary setup was completed. Please contact HR for correction.</div>}
               {([
                 ['Payslip ID',   viewPayslip.payslipId],
                 ['Period',       viewPayslip.period],
@@ -129,6 +130,14 @@ export default function MyPayslipsPage() {
                 ['Deductions',   fmtPay(viewPayslip.totalDeductions)],
                 ['Net Pay',      fmtPay(viewPayslip.netPay)],
                 ['Status',       viewPayslip.status],
+                ...(viewPayslip.snapshot?.calculationVersion === 'v2-detailed' ? [
+                  ['Basic Salary', fmtPay(viewPayslip.snapshot.basicSalary ?? 0)],
+                  ['Allowances', fmtPay(viewPayslip.snapshot.allowances ?? 0)],
+                  ['Overtime Pay', fmtPay(viewPayslip.snapshot.overtimePay ?? 0)],
+                  ['Reimbursements', fmtPay(viewPayslip.snapshot.reimbursementAmount ?? 0)],
+                  ['Payable Days', String(viewPayslip.snapshot.payableDays ?? 0)],
+                  ['Absent / Leave Days', String(viewPayslip.snapshot.absentDays ?? 0)],
+                ] : []),
               ] as [string, string][]).map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>{k}</span>

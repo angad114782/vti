@@ -1,6 +1,7 @@
 import { z, ZodSchema } from 'zod';
 import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../core/AppError';
+import { PERMISSIONS } from '../config/access';
 
 /** Rejects non-ObjectId strings before they reach Mongoose. */
 export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID format');
@@ -50,6 +51,15 @@ export function validateObjectIdParam(_req: Request, _res: Response, next: NextF
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(32, 'Invalid or expired reset link'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
 export const changePasswordSchema = z.object({
@@ -320,11 +330,8 @@ export const updatePlatformSettingsSchema = z.object({
 // Super-admin module and role-permission administration
 const companyRoleSchema = z.enum(['COMPANY_ADMIN', 'HR', 'SUPERVISOR', 'MANAGER', 'FINANCE', 'EMPLOYEE']);
 const modulePlanSchema = z.enum(['BASIC', 'PRO', 'ENTERPRISE']);
-const permissionSchema = z.enum([
-  'Dashboard', 'Attendance â€” View', 'Attendance â€” Edit', 'Workforce â€” View', 'Workforce â€” Add/Edit',
-  'Payroll â€” View', 'Payroll â€” Process', 'Approvals â€” View', 'Approvals â€” Action', 'Reports â€” View',
-  'Reports â€” Download', 'Settings â€” Company', 'Settings â€” Roles', 'Settings â€” Workflows',
-]);
+const permissionValues = Object.values(PERMISSIONS) as [string, ...string[]];
+const permissionSchema = z.enum(permissionValues);
 export const toggleModuleSchema = z.object({
   companyId: objectIdSchema,
   moduleId: objectIdSchema,
@@ -396,7 +403,7 @@ export const runPayrollSchema = z.object({
 
 export const upsertSalaryStructureSchema = z.object({
   employeeId: z.string().min(1),
-  annualCtc: z.coerce.number().finite().min(0),
+  annualCtc: z.coerce.number().finite().positive(),
   basicAnnual: z.coerce.number().finite().min(0).optional(),
   allowancesAnnual: z.coerce.number().finite().min(0).optional(),
   deductionsAnnual: z.coerce.number().finite().min(0).optional(),

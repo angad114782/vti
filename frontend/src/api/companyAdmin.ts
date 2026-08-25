@@ -97,7 +97,7 @@ export const caApi = {
     return api.get<{ logs: CALog[]; pagination: Pagination }>('/company-admin/activity', { params: { ...p, ...(cid ? { companyId: cid } : {}) } });
   },
 
-  getRolePermissions:    ()                                                    => api.get<{ role: string; module: string; isGranted: boolean }[]>('/company-admin/role-permissions'),
+  getRolePermissions:    ()                                                    => api.get<{ role: string; module: string; permission: string; isGranted: boolean }[]>('/company-admin/role-permissions'),
   updateRolePermissions: (role: string, permissions: Record<string, boolean>) => api.put('/company-admin/role-permissions', { role, permissions }),
 
   // Workflows

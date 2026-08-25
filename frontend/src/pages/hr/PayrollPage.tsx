@@ -10,9 +10,9 @@ const fmtPay = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const fmtDate = (d: string | null) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
 const avatarColors = [
-  { bg: '#eef2ff', color: '#6366f1' }, { bg: '#f0fdf4', color: '#10b981' },
+  { bg: '#eef2ff', color: '#6366f1' }, { bg: '#f0fdf4', color: '#16a34a' },
   { bg: '#fffbeb', color: '#f59e0b' }, { bg: '#fdf4ff', color: '#ec4899' },
-  { bg: '#f0f9ff', color: '#0ea5e9' },
+  { bg: '#f0f9ff', color: '#0284c7' },
 ];
 const getAv = (name?: string) => avatarColors[(name ?? 'H').charCodeAt(0) % avatarColors.length]!;
 const initials = (name?: string) => (name ?? 'User').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -63,7 +63,7 @@ export default function PayrollPage() {
             { key: 'salary',   label: 'Salary Structure' },
             { key: 'payslips', label: 'Payslip History'  },
           ] as const).map(({ key, label }) => (
-            <button key={key} onClick={() => handleTabChange(key)} style={{ padding: '8px 18px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600, fontFamily: 'Inter, sans-serif', backgroundColor: tab === key ? '#0d7470' : 'white', color: tab === key ? 'white' : '#64748b', transition: 'all 0.15s' }}>
+            <button key={key} onClick={() => handleTabChange(key)} style={{ padding: '8px 18px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600, fontFamily: 'Inter, sans-serif', backgroundColor: tab === key ? '#2563eb' : 'white', color: tab === key ? 'white' : '#64748b', transition: 'all 0.15s' }}>
               {label}
             </button>
           ))}
@@ -138,7 +138,7 @@ export default function PayrollPage() {
                   const sm = STATUS_META[p.status] ?? STATUS_META['Pending']!;
                   return (
                     <tr key={p.id} style={{ borderBottom: i < payslips.length - 1 ? '1px solid #f8fafc' : 'none' }}>
-                      <td style={{ padding: '12px 18px' }}><span style={{ fontSize: '13px', fontWeight: 700, color: '#0d7470', fontFamily: 'monospace' }}>{p.payslipId}</span></td>
+                      <td style={{ padding: '12px 18px' }}><span style={{ fontSize: '13px', fontWeight: 700, color: '#2563eb', fontFamily: 'monospace' }}>{p.payslipId}</span></td>
                       <td style={{ padding: '12px 18px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: av.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: av.color, fontWeight: 700, fontSize: '9px', flexShrink: 0 }}>{initials(p.employee.user.name)}</div>
@@ -169,10 +169,10 @@ export default function PayrollPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
           {[{ label: 'Download Payroll' }, { label: 'Manage Roles' }, { label: 'Download Summary' }, { label: 'View Reports' }].map((q) => (
             <button key={q.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', padding: '16px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', backgroundColor: 'white', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
-              onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#f8fafc'; el.style.borderColor = '#0d7470'; }}
+              onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#f8fafc'; el.style.borderColor = '#2563eb'; }}
               onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = 'white'; el.style.borderColor = '#e2e8f0'; }}
             >
-              <Download size={20} color="#0d7470" />
+              <Download size={20} color="#2563eb" />
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#374151' }}>{q.label}</span>
             </button>
           ))}

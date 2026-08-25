@@ -91,13 +91,13 @@ export default function CAPayrollReportsPage() {
                 <button
                   key={id}
                   onClick={() => setSelectedType(id)}
-                  style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '11px 14px', border: `1.5px solid ${selectedType === id ? '#0d7470' : '#e2e8f0'}`, borderRadius: '9px', backgroundColor: selectedType === id ? '#f0fdfa' : 'white', cursor: 'pointer', textAlign: 'left', fontFamily: 'Inter, sans-serif' }}
+                  style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '11px 14px', border: `1.5px solid ${selectedType === id ? '#2563eb' : '#e2e8f0'}`, borderRadius: '9px', backgroundColor: selectedType === id ? '#eff6ff' : 'white', cursor: 'pointer', textAlign: 'left', fontFamily: 'Inter, sans-serif' }}
                 >
-                  <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: `2px solid ${selectedType === id ? '#0d7470' : '#d1d5db'}`, backgroundColor: selectedType === id ? '#0d7470' : 'white', flexShrink: 0, marginTop: '1px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: `2px solid ${selectedType === id ? '#2563eb' : '#d1d5db'}`, backgroundColor: selectedType === id ? '#2563eb' : 'white', flexShrink: 0, marginTop: '1px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {selectedType === id && <div style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'white' }} />}
                   </div>
                   <div>
-                    <p style={{ fontSize: '12px', fontWeight: 700, color: selectedType === id ? '#0d4a47' : '#374151' }}>{label}</p>
+                    <p style={{ fontSize: '12px', fontWeight: 700, color: selectedType === id ? '#0f172a' : '#374151' }}>{label}</p>
                     <p style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>{desc}</p>
                   </div>
                 </button>
@@ -140,11 +140,11 @@ export default function CAPayrollReportsPage() {
             <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '8px' }}>Format</label>
             <div style={{ display: 'flex', gap: '16px' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '7px', cursor: 'pointer' }}>
-                <input type="checkbox" checked={fmtExcel} onChange={(e) => setFmtExcel(e.target.checked)} style={{ accentColor: '#0d7470', width: '14px', height: '14px' }} />
+                <input type="checkbox" checked={fmtExcel} onChange={(e) => setFmtExcel(e.target.checked)} style={{ accentColor: '#2563eb', width: '14px', height: '14px' }} />
                 <span style={{ fontSize: '12px', color: '#374151' }}>Excel (.xlsx)</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '7px', cursor: 'pointer' }}>
-                <input type="checkbox" checked={fmtPdf} onChange={(e) => setFmtPdf(e.target.checked)} style={{ accentColor: '#0d7470', width: '14px', height: '14px' }} />
+                <input type="checkbox" checked={fmtPdf} onChange={(e) => setFmtPdf(e.target.checked)} style={{ accentColor: '#2563eb', width: '14px', height: '14px' }} />
                 <span style={{ fontSize: '12px', color: '#374151' }}>PDF Document</span>
               </label>
             </div>
@@ -158,7 +158,7 @@ export default function CAPayrollReportsPage() {
             <button
               onClick={() => void handleGenerate()}
               disabled={loading}
-              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px', backgroundColor: '#0d7470', color: 'white', border: 'none', borderRadius: '9px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '9px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
             >
               {loading ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={14} />} Download Report
             </button>
@@ -180,7 +180,7 @@ export default function CAPayrollReportsPage() {
         <div style={{ backgroundColor: 'white', borderRadius: '10px', border: '1px solid #e2e8f0', padding: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Recent Downloads</h3>
-            <button style={{ fontSize: '11px', color: '#0d7470', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>View All</button>
+            <button style={{ fontSize: '11px', color: '#2563eb', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>View All</button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {recentDownloads.length === 0 && <p style={{ fontSize: '12px', color: '#94a3b8' }}>No reports downloaded in this session.</p>}
@@ -193,7 +193,7 @@ export default function CAPayrollReportsPage() {
                     <p style={{ fontSize: '10px', color: '#94a3b8', marginTop: '1px' }}>{r.date} · {r.size}</p>
                   </div>
                 </div>
-                <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0d7470' }}>
+                <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563eb' }}>
                   <Download size={13} />
                 </button>
               </div>
@@ -208,7 +208,7 @@ export default function CAPayrollReportsPage() {
         <div style={{ display: 'flex', gap: '10px' }}>
           {['Download Payroll', 'Manage Roles', 'Download Summary', 'View Reports'].map((label) => (
             <button key={label} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: 'white', fontSize: '11px', fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-              <div style={{ width: '14px', height: '14px', borderRadius: '3px', border: '1.5px solid #0d7470' }} />
+              <div style={{ width: '14px', height: '14px', borderRadius: '3px', border: '1.5px solid #2563eb' }} />
               {label}
             </button>
           ))}

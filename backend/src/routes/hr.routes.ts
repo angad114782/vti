@@ -3,7 +3,7 @@ import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { getEmployees, getEmployee, getEmployeeHistory, createEmployee, updateEmployee, employeeAction, getDepartments } from '../controllers/employees.controller';
 import { getLeaves, updateLeaveStatus, leaveAction } from '../controllers/leaves.controller';
 import { getApprovals, updateApproval } from '../controllers/approvals.controller';
-import { getSalaryStructures, upsertSalaryStructure, getPayslips, runPayroll, finalizePayroll, markPayslipPaid, downloadPayslip } from '../controllers/payroll.controller';
+import { getSalaryStructures, upsertSalaryStructure, getPayslips, runPayroll, finalizePayroll, markPayslipPaid, recalculatePayslip, downloadPayslip } from '../controllers/payroll.controller';
 import { getDocuments, createDocument, deleteDocument } from '../controllers/documents.controller';
 import { getAttendanceOverview, getAttendanceRecords, createAttendanceRecord } from '../controllers/attendance.controller';
 import { getAttendanceCorrections, reviewAttendanceCorrection } from '../controllers/attendanceCorrections.controller';
@@ -68,6 +68,7 @@ router.post('/payroll/run', hrOnly, requirePermission('Payroll — Process'), re
 router.post('/payroll/runs', hrOnly, requirePermission('Payroll — Process'), requireModule('Payroll'), validateBody(runPayrollSchema), runPayroll);
 router.post('/payroll/runs/:id/finalize', hrOnly, requirePermission('Payroll — Process'), requireModule('Payroll'), finalizePayroll);
 router.post('/payroll/payslips/:id/pay', hrOnly, requirePermission('Payroll — Process'), requireModule('Payroll'), markPayslipPaid);
+router.post('/payroll/payslips/:id/recalculate', hrOnly, requirePermission('Payroll — Process'), requireModule('Payroll'), recalculatePayslip);
 
 // Reports — managers and above
 router.get('/reports/workforce', managerAccess, requirePermission('Reports — View'), requireModule('Reports & Analytics'), getWorkforceReport);

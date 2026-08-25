@@ -4,6 +4,7 @@ type ErrorBody = {
   code?: string;
   message?: string;
   errors?: unknown;
+  issues?: unknown;
   details?: unknown;
   error?: { code?: string; message?: string; details?: unknown; requestId?: string };
 };
@@ -26,7 +27,7 @@ export function errorEnvelope(statusCode: number, body: ErrorBody | undefined, r
   const nested = body?.error;
   const message = nested?.message ?? body?.message ?? 'Request failed';
   const code = nested?.code ?? body?.code ?? defaultErrorCode(statusCode);
-  const details = nested?.details ?? body?.details ?? body?.errors;
+  const details = nested?.details ?? body?.details ?? body?.errors ?? body?.issues;
 
   return {
     success: false,

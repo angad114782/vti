@@ -16,13 +16,13 @@ const STEPS = [
 ];
 
 const avatarColors = [
-  { bg: '#eef2ff', color: '#6366f1' }, { bg: '#f0fdf4', color: '#10b981' },
+  { bg: '#eef2ff', color: '#6366f1' }, { bg: '#f0fdf4', color: '#16a34a' },
   { bg: '#fffbeb', color: '#f59e0b' }, { bg: '#fdf4ff', color: '#ec4899' },
-  { bg: '#f0f9ff', color: '#0ea5e9' },
+  { bg: '#f0f9ff', color: '#0284c7' },
 ];
 const getAv = (name?: string) => avatarColors[(name ?? 'F').charCodeAt(0) % avatarColors.length]!;
 const initials = (name?: string) => (name ?? 'User').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const fmtPay = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+const fmtPay = (n: number) => `INR ${Math.round(n).toLocaleString('en-IN')}`;
 
 function StepBar({ step }: { step: Step }) {
   return (
@@ -33,13 +33,13 @@ function StepBar({ step }: { step: Step }) {
         return (
           <div key={s.n} style={{ display: 'flex', alignItems: 'center', flex: i < STEPS.length - 1 ? 1 : 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, backgroundColor: done ? '#0d7470' : active ? '#0d7470' : '#e2e8f0', color: done || active ? 'white' : '#94a3b8', transition: 'all 0.2s' }}>
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, backgroundColor: done ? '#2563eb' : active ? '#2563eb' : '#e2e8f0', color: done || active ? 'white' : '#94a3b8', transition: 'all 0.2s' }}>
                 {done ? <Check size={13} /> : s.n}
               </div>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: active ? '#0d7470' : done ? '#16a34a' : '#94a3b8', whiteSpace: 'nowrap' }}>{s.label}</span>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: active ? '#2563eb' : done ? '#16a34a' : '#94a3b8', whiteSpace: 'nowrap' }}>{s.label}</span>
             </div>
             {i < STEPS.length - 1 && (
-              <div style={{ flex: 1, height: '2px', backgroundColor: done ? '#0d7470' : '#e2e8f0', margin: '0 10px', minWidth: '20px', transition: 'background 0.2s' }} />
+              <div style={{ flex: 1, height: '2px', backgroundColor: done ? '#2563eb' : '#e2e8f0', margin: '0 10px', minWidth: '20px', transition: 'background 0.2s' }} />
             )}
           </div>
         );
@@ -56,6 +56,9 @@ export default function FinancePayrollPage() {
   const [typeFilter, setTypeFilter] = useState('All Types');
   const [generated, setGenerated] = useState(false);
   const [generateError, setGenerateError] = useState('');
+  const today = new Date();
+  const [periodMonth, setPeriodMonth] = useState(today.getMonth() + 1);
+  const [periodYear, setPeriodYear] = useState(today.getFullYear());
 
   const { data: empData, isLoading: loading } = useFinanceEmployees({ limit: '200' });
   const runPayroll = useFinanceRunPayroll();
@@ -76,31 +79,45 @@ export default function FinancePayrollPage() {
     }
   }, [empData?.employees, rows.length]);
 
-  const toggleAll = (v: boolean) => setRows((r) => r.map((x) => ({ ...x, selected: v })));
+  const toggleAll = (v: boolean) => setRows((r) => r.map((x) => filtered.some((item) => item.emp.id === x.emp.id) ? { ...x, selected: v } : x));
   const toggleRow = (id: string) => setRows((r) => r.map((x) => x.emp.id === id ? { ...x, selected: !x.selected } : x));
 
   const selected = rows.filter((r) => r.selected);
   const filtered = typeFilter === 'All Types' ? rows : rows.filter((r) => r.emp.employmentType === typeFilter);
 
   const calcSalary = (r: EmpRow) => {
-    const base = (r.emp.annualCtc ?? 600000) / 12;
+    const base = Math.max(0, r.emp.annualCtc ?? 0) / 12;
     const allowance = base * 0.15;
     const deduction = (r.leaves * base) / 26;
     const net = base + allowance - deduction;
-    return { base, allowance, deduction, net };
+    return { base, allowance, deduction, net, configured: base > 0 };
   };
 
   const totalNet = selected.reduce((s, r) => s + calcSalary(r).net, 0);
   const holdCount = selected.filter((r) => r.leaves > 2).length;
   const holdAmt = selected.filter((r) => r.leaves > 2).reduce((s, r) => s + calcSalary(r).net, 0);
+  const missingSalary = selected.filter((r) => !calcSalary(r).configured);
+  const periodEnd = new Date(periodYear, periodMonth, 0, 23, 59, 59, 999);
+  const noPayableDays = selected.filter((r) => r.emp.joiningDate && new Date(r.emp.joiningDate) > periodEnd);
 
   const handleGenerate = () => {
     setGenerateError('');
-    const now = new Date();
+    if (selected.length === 0) {
+      setGenerateError('Select at least one employee before generating payroll.');
+      return;
+    }
+    if (missingSalary.length > 0) {
+      setGenerateError(`Add a positive annual CTC for: ${missingSalary.map((r) => `${r.emp.user.name} (${r.emp.employeeId})`).join(', ')}.`);
+      return;
+    }
+    if (noPayableDays.length > 0) {
+      setGenerateError(`No payable days in the selected period for: ${noPayableDays.map((r) => `${r.emp.user.name} (${r.emp.employeeId})`).join(', ')}. Select the employee's joining month or a later period.`);
+      return;
+    }
     runPayroll.mutate(
       {
-        month: now.getMonth() + 1,
-        year: now.getFullYear(),
+        month: periodMonth,
+        year: periodYear,
         employeeIds: selected.map((r) => r.emp.id),
       },
       {
@@ -109,8 +126,9 @@ export default function FinancePayrollPage() {
           toast.success('Payslips generated successfully');
         },
         onError: (err) => {
-          setGenerateError(extractError(err, 'Failed to generate payslips'));
-          toast.error(extractError(err, 'Failed to generate payslips'));
+          const message = extractError(err, 'Failed to generate payslips');
+          setGenerateError(message);
+          toast.error(message);
         },
       },
     );
@@ -119,7 +137,7 @@ export default function FinancePayrollPage() {
   const generating = runPayroll.isPending;
 
   const btnStyle = (disabled = false): React.CSSProperties => ({
-    padding: '9px 22px', backgroundColor: disabled ? '#e2e8f0' : '#0d7470', border: 'none', borderRadius: '8px',
+    padding: '9px 22px', backgroundColor: disabled ? '#e2e8f0' : '#2563eb', border: 'none', borderRadius: '8px',
     color: disabled ? '#94a3b8' : 'white', fontSize: '13px', fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer',
     fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', gap: '6px',
   });
@@ -139,10 +157,16 @@ export default function FinancePayrollPage() {
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
               <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>Select Employees</h3>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <select value={periodMonth} onChange={(e) => setPeriodMonth(Number(e.target.value))} aria-label="Payroll month" style={{ padding: '6px 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '12px', color: '#374151', backgroundColor: 'white', outline: 'none', fontFamily: 'Inter, sans-serif' }}>
+                  {['January','February','March','April','May','June','July','August','September','October','November','December'].map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+                </select>
+                <select value={periodYear} onChange={(e) => setPeriodYear(Number(e.target.value))} aria-label="Payroll year" style={{ padding: '6px 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '12px', color: '#374151', backgroundColor: 'white', outline: 'none', fontFamily: 'Inter, sans-serif' }}>
+                  {[today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1].map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
                 <div style={{ display: 'flex', border: '1.5px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
                   {['All Types', 'Permanent', 'Contract'].map((t) => (
-                    <button key={t} onClick={() => setTypeFilter(t)} style={{ padding: '5px 12px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 600, fontFamily: 'Inter, sans-serif', backgroundColor: typeFilter === t ? '#0d7470' : 'white', color: typeFilter === t ? 'white' : '#374151' }}>{t}</button>
+                    <button key={t} onClick={() => setTypeFilter(t)} style={{ padding: '5px 12px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 600, fontFamily: 'Inter, sans-serif', backgroundColor: typeFilter === t ? '#2563eb' : 'white', color: typeFilter === t ? 'white' : '#374151' }}>{t}</button>
                   ))}
                 </div>
                 <select style={{ padding: '6px 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '12px', color: '#374151', backgroundColor: 'white', outline: 'none', fontFamily: 'Inter, sans-serif' }}>
@@ -152,14 +176,14 @@ export default function FinancePayrollPage() {
             </div>
 
             {loading ? (
-              <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} color="#0d7470" /></div>
+              <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} color="#2563eb" /></div>
             ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#f8fafc' }}>
                       <th style={{ padding: '10px 14px', textAlign: 'left', width: '32px' }}>
-                        <input type="checkbox" checked={filtered.every((r) => r.selected)} onChange={(e) => toggleAll(e.target.checked)} style={{ accentColor: '#0d7470' }} />
+                        <input type="checkbox" checked={filtered.every((r) => r.selected)} onChange={(e) => toggleAll(e.target.checked)} style={{ accentColor: '#2563eb' }} />
                       </th>
                       {['Employee', 'Type', 'Department', 'Status'].map((h) => (
                         <th key={h} style={{ textAlign: 'left', padding: '10px 14px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px', borderBottom: '1px solid #f1f5f9' }}>{h}</th>
@@ -172,7 +196,7 @@ export default function FinancePayrollPage() {
                       return (
                         <tr key={r.emp.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid #f8fafc' : 'none' }}>
                           <td style={{ padding: '11px 14px' }}>
-                            <input type="checkbox" checked={r.selected} onChange={() => toggleRow(r.emp.id)} style={{ accentColor: '#0d7470' }} />
+                            <input type="checkbox" checked={r.selected} onChange={() => toggleRow(r.emp.id)} style={{ accentColor: '#2563eb' }} />
                           </td>
                           <td style={{ padding: '11px 14px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -198,10 +222,20 @@ export default function FinancePayrollPage() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
               <span style={{ fontSize: '13px', color: '#64748b' }}>{selected.length} of {employees.length} employees selected</span>
-              <button onClick={() => selected.length > 0 && setStep(2)} style={btnStyle(selected.length === 0)}>
+              <button onClick={() => selected.length > 0 && missingSalary.length === 0 && noPayableDays.length === 0 && setStep(2)} style={btnStyle(selected.length === 0 || missingSalary.length > 0 || noPayableDays.length > 0)}>
                 Next <ChevronRight size={14} />
               </button>
             </div>
+            {missingSalary.length > 0 && (
+              <div style={{ marginTop: '12px', padding: '11px 14px', borderRadius: '8px', backgroundColor: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', fontSize: '12px' }}>
+                Salary setup is missing for {missingSalary.length} selected employee{missingSalary.length === 1 ? '' : 's'}. Add Annual CTC in Salary Structure before continuing.
+              </div>
+            )}
+            {noPayableDays.length > 0 && (
+              <div style={{ marginTop: '12px', padding: '11px 14px', borderRadius: '8px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontSize: '12px' }}>
+                {noPayableDays.map((r) => `${r.emp.user.name} (${r.emp.employeeId})`).join(', ')} joined after this payroll period. Select the employee&apos;s joining month or a later period.
+              </div>
+            )}
           </>
         )}
 
@@ -237,9 +271,9 @@ export default function FinancePayrollPage() {
                 <tfoot>
                   <tr style={{ backgroundColor: '#f8fafc' }}>
                     <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#374151' }}>Total</td>
-                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#0d7470' }}>{selected.reduce((s, r) => s + r.daysPresent, 0)}</td>
-                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#0d7470' }}>{selected.reduce((s, r) => s + r.leaves, 0)}</td>
-                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#0d7470' }}>{selected.reduce((s, r) => s + r.ot, 0)}</td>
+                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#2563eb' }}>{selected.reduce((s, r) => s + r.daysPresent, 0)}</td>
+                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#2563eb' }}>{selected.reduce((s, r) => s + r.leaves, 0)}</td>
+                    <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#2563eb' }}>{selected.reduce((s, r) => s + r.ot, 0)}</td>
                     <td style={{ padding: '10px 14px', fontSize: '12px', fontWeight: 700, color: '#ea580c' }}>{selected.filter((r) => r.leaves > 2).length} pending</td>
                   </tr>
                 </tfoot>
@@ -267,18 +301,18 @@ export default function FinancePayrollPage() {
                 </thead>
                 <tbody>
                   {selected.map((r, i) => {
-                    const { base, allowance, deduction, net } = calcSalary(r);
+                    const { base, allowance, deduction, net, configured } = calcSalary(r);
                     return (
                       <tr key={r.emp.id} style={{ borderBottom: i < selected.length - 1 ? '1px solid #f8fafc' : 'none' }}>
                         <td style={{ padding: '11px 14px' }}>
                           <p style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{r.emp.user.name}</p>
                           <p style={{ fontSize: '11px', color: '#94a3b8' }}>{r.emp.employeeId}</p>
                         </td>
-                        <td style={{ padding: '11px 14px' }}><span style={{ fontSize: '13px', color: '#374151' }}>{fmtPay(Math.round(base))}</span></td>
+                        <td style={{ padding: '11px 14px' }}><span style={{ fontSize: '13px', color: configured ? '#374151' : '#dc2626' }}>{configured ? fmtPay(base) : 'Not configured'}</span></td>
                         <td style={{ padding: '11px 14px' }}><span style={{ fontSize: '13px', color: '#16a34a', fontWeight: 600 }}>+{fmtPay(Math.round(allowance))}</span></td>
                         <td style={{ padding: '11px 14px' }}><span style={{ fontSize: '13px', color: '#dc2626', fontWeight: 600 }}>-{fmtPay(Math.round(deduction))}</span></td>
                         <td style={{ padding: '11px 14px' }}><span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>{fmtPay(Math.round(net))}</span></td>
-                        <td style={{ padding: '11px 14px' }}><button style={{ fontSize: '12px', color: '#0d7470', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>View →</button></td>
+                        <td style={{ padding: '11px 14px' }}><button style={{ fontSize: '12px', color: '#2563eb', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>View →</button></td>
                       </tr>
                     );
                   })}
@@ -335,7 +369,7 @@ export default function FinancePayrollPage() {
               </div>
               <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', textAlign: 'center' }}>
                 <p style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Total Amount</p>
-                <p style={{ fontSize: '17px', fontWeight: 800, color: '#0d7470', marginTop: '4px' }}>{fmtPay(Math.round(totalNet - holdAmt))}</p>
+                <p style={{ fontSize: '17px', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{fmtPay(Math.round(totalNet - holdAmt))}</p>
               </div>
               <div style={{ padding: '14px', borderRadius: '10px', backgroundColor: '#fff7ed', border: '1px solid #fed7aa', textAlign: 'center' }}>
                 <p style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Holding</p>

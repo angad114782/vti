@@ -129,6 +129,8 @@ const authLimiter = rateLimit({
 });
 app.use('/api/auth/login',   authLimiter);
 app.use('/api/auth/refresh', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
+app.use('/api/auth/reset-password', authLimiter);
 // Uploads are never public; the file controller enforces tenant and role access.
 app.use('/api/files', authenticate, downloadFile);
 

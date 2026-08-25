@@ -11,6 +11,8 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Auth
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const RegistrationCompletePage = lazy(() => import('./pages/auth/RegistrationCompletePage'));
 const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage'));
@@ -133,6 +135,8 @@ export default function App() {
       <Suspense fallback={<PageSpinner />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/register/complete" element={<RegistrationCompletePage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />

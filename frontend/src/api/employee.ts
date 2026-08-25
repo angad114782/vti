@@ -18,6 +18,11 @@ export interface MyLeave {
 export interface MyPayslip {
   id: string; payslipId: string; period: string; month: number; year: number;
   grossSalary: number; totalDeductions: number; netPay: number; status: string; createdAt: string;
+  snapshot?: {
+    calculationVersion?: string; monthDays?: number; payableDays?: number; absentDays?: number;
+    basicSalary?: number; allowances?: number; overtimeMinutes?: number; overtimePay?: number; reimbursementAmount?: number;
+    configuredDeductions?: number; absenceDeduction?: number;
+  };
 }
 
 export interface MyExpense {

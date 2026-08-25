@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Home, Download, Loader2 } from 'lucide-react';
 import { hrApi } from '../../../api/hr';
 import { useEmployees } from '../../../hooks/queries/useHrQueries';
+import { extractError } from '../../../utils/errorUtils';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const YEARS  = ['2024','2025','2026'];
@@ -10,19 +11,19 @@ const YEARS  = ['2024','2025','2026'];
 function StepCircle({ n, label, active, done }: { n: number; label: string; active: boolean; done: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-      <div style={{ width: '36px', height: '36px', borderRadius: '50%', border: `2px solid ${done || active ? '#0d7470' : '#e2e8f0'}`, backgroundColor: done ? '#0d7470' : active ? 'white' : '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: '36px', height: '36px', borderRadius: '50%', border: `2px solid ${done || active ? '#2563eb' : '#e2e8f0'}`, backgroundColor: done ? '#2563eb' : active ? 'white' : '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {done
-          ? <CheckCircle2 size={18} color="white" fill="#0d7470" />
-          : <span style={{ fontSize: '13px', fontWeight: 700, color: active ? '#0d7470' : '#94a3b8' }}>{n}</span>
+          ? <CheckCircle2 size={18} color="white" fill="#2563eb" />
+          : <span style={{ fontSize: '13px', fontWeight: 700, color: active ? '#2563eb' : '#94a3b8' }}>{n}</span>
         }
       </div>
-      <span style={{ fontSize: '10px', fontWeight: active ? 700 : 500, color: active ? '#0d7470' : '#94a3b8', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: '10px', fontWeight: active ? 700 : 500, color: active ? '#2563eb' : '#94a3b8', whiteSpace: 'nowrap' }}>{label}</span>
     </div>
   );
 }
 
 function StepLine({ done }: { done: boolean }) {
-  return <div style={{ flex: 1, height: '2px', backgroundColor: done ? '#0d7470' : '#e2e8f0', marginBottom: '18px' }} />;
+  return <div style={{ flex: 1, height: '2px', backgroundColor: done ? '#2563eb' : '#e2e8f0', marginBottom: '18px' }} />;
 }
 
 export default function CARunPayrollPage() {
@@ -46,12 +47,18 @@ export default function CARunPayrollPage() {
       const monthNumber = MONTHS.indexOf(month) + 1;
       if (employeesLoading) { setError('Employee records are still loading. Please try again.'); return; }
       if (!eligibleEmployees.length) { setError('No active employees found for this run.'); return; }
+      const periodEnd = new Date(Number(year), monthNumber, 0, 23, 59, 59, 999);
+      const notStarted = eligibleEmployees.filter((employee) => employee.joiningDate && new Date(employee.joiningDate) > periodEnd);
+      if (notStarted.length > 0) {
+        setError(`No payable days in ${month} ${year} for: ${notStarted.map((employee) => `${employee.user.name} (${employee.employeeId})`).join(', ')}. Select the joining month or a later period.`);
+        return;
+      }
       const { data } = await hrApi.runPayroll({ month: monthNumber, year: Number(year), employeeIds: eligibleEmployees.map((employee) => employee.id) });
       await hrApi.finalizePayroll(data.runId);
       setResult({ created: data.created, skipped: data.skipped });
       setLocked(true);
-    } catch {
-      setError('Failed to process payroll. Try again or verify the selected period.');
+    } catch (err) {
+      setError(extractError(err, 'Failed to process payroll. Verify the selected period and salary setup.'));
     } finally {
       setSaving(false);
     }
@@ -84,7 +91,7 @@ export default function CARunPayrollPage() {
           <div style={{ display: 'flex', gap: '10px', marginTop: '28px' }}>
             <button
               onClick={() => navigate('/company-admin/payroll/payslips')}
-              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px', backgroundColor: '#0d7470', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
             >
               <Download size={15} /> Generate Payslips
             </button>
@@ -136,7 +143,7 @@ export default function CARunPayrollPage() {
 
           <button
             onClick={() => setStep(2)}
-            style={{ width: '100%', padding: '13px', backgroundColor: '#0d4a47', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+            style={{ width: '100%', padding: '13px', backgroundColor: '#0f172a', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
           >
             Generate Payroll Preview →
           </button>
@@ -153,7 +160,7 @@ export default function CARunPayrollPage() {
 
           <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
             <button onClick={() => setStep(1)} style={{ padding: '12px 20px', border: '1.5px solid #e2e8f0', borderRadius: '10px', backgroundColor: 'white', color: '#374151', fontSize: '13px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>← Back</button>
-            <button onClick={() => setStep(3)} style={{ flex: 1, padding: '12px', backgroundColor: '#0d4a47', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+            <button onClick={() => setStep(3)} style={{ flex: 1, padding: '12px', backgroundColor: '#0f172a', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
               Proceed to Validate & Lock →
             </button>
           </div>
@@ -190,7 +197,7 @@ export default function CARunPayrollPage() {
             <button
               onClick={() => void handleRunPayroll()}
               disabled={saving}
-              style={{ flex: 1, padding: '12px', backgroundColor: saving ? '#94a3b8' : '#0d4a47', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ flex: 1, padding: '12px', backgroundColor: saving ? '#94a3b8' : '#0f172a', color: 'white', border: 'none', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               {saving ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : null}
               Lock & Process Payroll

@@ -79,13 +79,13 @@ export default function CAPayrollOverviewPage() {
       </div>
 
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '70px' }}><Loader2 size={24} style={{ animation: 'spin 1s linear infinite' }} color="#0d7470" /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '70px' }}><Loader2 size={24} style={{ animation: 'spin 1s linear infinite' }} color="#2563eb" /></div>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px' }}>
             {[
               { label: 'TOTAL PAYROLL COST', value: fmtMoney(payrollReport?.summary.totalGross ?? 0), sub: `${salaryRows.length} salary rows`, subColor: '#2563eb' },
-              { label: 'NET SALARY PAYABLE', value: fmtMoney(payrollReport?.summary.totalNet ?? 0), sub: `${processed} paid payslips`, subColor: '#0d7470' },
+              { label: 'NET SALARY PAYABLE', value: fmtMoney(payrollReport?.summary.totalNet ?? 0), sub: `${processed} paid payslips`, subColor: '#2563eb' },
               { label: 'TOTAL DEDUCTIONS', value: fmtMoney(payrollReport?.summary.totalDeductions ?? 0), sub: 'PF, tax, leave deductions', subColor: '#dc2626' },
               { label: 'PAYSLIPS GENERATED', value: String(payrollReport?.summary.count ?? 0), sub: `${pending} pending review`, subColor: '#d97706' },
             ].map(({ label, value, sub, subColor }) => (
@@ -114,7 +114,7 @@ export default function CAPayrollOverviewPage() {
             <div style={{ backgroundColor: 'white', borderRadius: '10px', border: '1px solid #e2e8f0', padding: '16px 18px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                 <h3 style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Department-wise Payroll</h3>
-                <span style={{ fontSize: '11px', color: '#0d7470', fontWeight: 600 }}>{period} {year}</span>
+                <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 600 }}>{period} {year}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {departmentBreakdown.map((row) => (
@@ -123,11 +123,11 @@ export default function CAPayrollOverviewPage() {
                       <span style={{ fontSize: '12px', color: '#374151', fontWeight: 500 }}>{row.name}</span>
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <span style={{ fontSize: '11px', color: '#64748b' }}>{fmtMoney(row.amount)}</span>
-                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#0d7470', minWidth: '28px', textAlign: 'right' }}>{row.pct}%</span>
+                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#2563eb', minWidth: '28px', textAlign: 'right' }}>{row.pct}%</span>
                       </div>
                     </div>
                     <div style={{ height: '7px', backgroundColor: '#f1f5f9', borderRadius: '4px', overflow: 'hidden' }}>
-                      <div style={{ width: `${row.pct}%`, height: '100%', backgroundColor: '#0d7470', borderRadius: '4px' }} />
+                      <div style={{ width: `${row.pct}%`, height: '100%', backgroundColor: '#2563eb', borderRadius: '4px' }} />
                     </div>
                   </div>
                 ))}
@@ -144,7 +144,7 @@ export default function CAPayrollOverviewPage() {
                 <div style={{ position: 'relative', width: '80px', height: '80px', flexShrink: 0 }}>
                   <svg viewBox="0 0 80 80" style={{ width: '80px', height: '80px', transform: 'rotate(-90deg)' }}>
                     <circle cx="40" cy="40" r="32" fill="none" stroke="#f1f5f9" strokeWidth="10"/>
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#0d7470" strokeWidth="10" strokeDasharray={`${(procPct / 100) * 201} 201`} strokeLinecap="round"/>
+                    <circle cx="40" cy="40" r="32" fill="none" stroke="#2563eb" strokeWidth="10" strokeDasharray={`${(procPct / 100) * 201} 201`} strokeLinecap="round"/>
                   </svg>
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                     <span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>{procPct}%</span>
@@ -153,7 +153,7 @@ export default function CAPayrollOverviewPage() {
                 </div>
                 <div style={{ flex: 1 }}>
                   <p style={{ fontSize: '12px', color: '#374151', lineHeight: 1.5 }}>
-                    <strong style={{ color: '#0d7470' }}>{processed}</strong> paid payslips out of {totalEmployees} active salary rows.
+                    <strong style={{ color: '#2563eb' }}>{processed}</strong> paid payslips out of {totalEmployees} active salary rows.
                   </p>
                   <p style={{ fontSize: '11px', color: '#d97706', marginTop: '4px', fontWeight: 500 }}>
                     {pending} still pending action
@@ -163,7 +163,7 @@ export default function CAPayrollOverviewPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                 {[
-                  { label: 'Processed', count: processed, color: '#0d7470' },
+                  { label: 'Processed', count: processed, color: '#2563eb' },
                   { label: 'Pending', count: pending, color: '#d97706' },
                 ].map(({ label, count, color }) => {
                   const pct = Math.round((count / totalEmployees) * 100);
@@ -192,8 +192,8 @@ export default function CAPayrollOverviewPage() {
                 { label: 'View Reports', Icon: BarChart2, path: '/company-admin/reports' },
               ].map(({ label, Icon, path }) => (
                 <button key={label} onClick={() => navigate(path)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '13px 8px', borderRadius: '10px', border: '1px solid #e2e8f0', backgroundColor: 'white', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#f0fdfa', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon size={15} color="#0d7470" />
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon size={15} color="#2563eb" />
                   </div>
                   <span style={{ fontSize: '11px', fontWeight: 600, color: '#374151', textAlign: 'center', lineHeight: 1.3 }}>{label}</span>
                 </button>

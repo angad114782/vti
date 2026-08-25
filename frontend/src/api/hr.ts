@@ -23,12 +23,17 @@ export interface Approval {
 
 export interface SalaryRow {
   id: string; employeeId: string; name: string; department: string | null;
-  designation: string | null; employmentType: string; annualCtc: number | null; lastRevised: string | null;
+  designation: string | null; employmentType: string; annualCtc: number | null; basicAnnual?: number | null; allowancesAnnual?: number | null; deductionsAnnual?: number | null; effectiveFrom?: string | null; lastRevised: string | null;
 }
 
 export interface Payslip {
   id: string; payslipId: string; period: string; month: number; year: number;
   grossSalary: number; totalDeductions: number; netPay: number; status: string; paymentStatus?: string; paidAt?: string;
+  snapshot?: {
+    calculationVersion?: string; annualCtc?: number; monthDays?: number; payableDays?: number; absentDays?: number;
+    basicSalary?: number; allowances?: number; overtimeMinutes?: number; overtimePay?: number; reimbursementAmount?: number;
+    configuredDeductions?: number; absenceDeduction?: number;
+  };
   employee: { id: string; employeeId: string; user: { name: string } };
 }
 
@@ -116,10 +121,11 @@ export const hrApi = {
 
   // Payroll
   getSalary:   (p?: Record<string, string>) => api.get<{ results: SalaryRow[]; pagination: Pagination }>('/hr/payroll/salary', { params: p }),
-  saveSalary: (data: { employeeId: string; annualCtc: number }) => api.post('/hr/payroll/salary', data),
+  saveSalary: (data: { employeeId: string; annualCtc: number; basicAnnual?: number; allowancesAnnual?: number; deductionsAnnual?: number; effectiveFrom?: string }) => api.post('/hr/payroll/salary', data),
   getPayslips: (p?: Record<string, string>) => api.get<{ payslips: Payslip[]; pagination: Pagination }>('/hr/payroll/payslips', { params: p }),
   downloadPayslip: (id: string) => api.get<Blob>(`/hr/payroll/payslips/${id}/download`, { responseType: 'blob' }),
   markPayslipPaid: (id: string) => api.post<Payslip>(`/hr/payroll/payslips/${id}/pay`),
+  recalculatePayslip: (id: string) => api.post<Payslip>(`/hr/payroll/payslips/${id}/recalculate`),
   runPayroll: (data: { month: number; year: number; employeeIds?: string[] }) =>
     api.post<{ message: string; period: string; month: number; year: number; created: number; skipped: number; runId: string }>('/hr/payroll/run', data),
   finalizePayroll: (id: string) => api.post(`/hr/payroll/runs/${id}/finalize`),

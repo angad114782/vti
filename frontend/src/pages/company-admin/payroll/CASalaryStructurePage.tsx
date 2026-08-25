@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const fmtCtc = (n: number | null) => n ? `₹${n.toLocaleString('en-IN')}` : '—';
+const fmtCtc = (n: number | null) => n ? `INR ${n.toLocaleString('en-IN')}` : 'Not configured';
 const fmtDate = (d: string | null) => d ? new Date(d).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '—';
 
 export default function CASalaryStructurePage() {
@@ -17,6 +17,10 @@ export default function CASalaryStructurePage() {
   const [month,   setMonth]   = useState('February');
   const [editEmp, setEditEmp] = useState<SalaryRow | null>(null);
   const [editCTC, setEditCTC] = useState('');
+  const [editBasic, setEditBasic] = useState('');
+  const [editAllowances, setEditAllowances] = useState('');
+  const [editDeductions, setEditDeductions] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState('');
   const [page,    setPage]    = useState(1);
   const [saving,  setSaving]  = useState(false);
   const queryClient = useQueryClient();
@@ -33,12 +37,29 @@ export default function CASalaryStructurePage() {
 
   const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
 
-  const openEdit = (e: SalaryRow) => { setEditEmp(e); setEditCTC(String(e.annualCtc ?? '')); };
+  const openEdit = (e: SalaryRow) => {
+    setEditEmp(e);
+    setEditCTC(String(e.annualCtc ?? ''));
+    setEditBasic(e.basicAnnual ? String(e.basicAnnual) : '');
+    setEditAllowances(e.allowancesAnnual ? String(e.allowancesAnnual) : '');
+    setEditDeductions(e.deductionsAnnual ? String(e.deductionsAnnual) : '');
+    setEffectiveFrom(e.effectiveFrom ? e.effectiveFrom.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  };
   const saveSalary = async () => {
-    if (!editEmp || !Number.isFinite(Number(editCTC)) || Number(editCTC) < 0) { toast.error('Enter a valid annual CTC'); return; }
+    if (!editEmp || !Number.isFinite(Number(editCTC)) || Number(editCTC) <= 0) { toast.error('Enter a positive annual CTC'); return; }
+    const optionalAmounts = [editBasic, editAllowances, editDeductions].filter(Boolean);
+    if (optionalAmounts.some((amount) => !Number.isFinite(Number(amount)) || Number(amount) < 0)) { toast.error('Salary components must be zero or greater'); return; }
+    const annualCtc = Number(editCTC);
     setSaving(true);
     try {
-      await hrApi.saveSalary({ employeeId: editEmp.id, annualCtc: Number(editCTC) });
+      await hrApi.saveSalary({
+        employeeId: editEmp.id,
+        annualCtc,
+        basicAnnual: editBasic === '' ? annualCtc : Number(editBasic),
+        allowancesAnnual: editAllowances === '' ? Math.round(annualCtc * 0.15) : Number(editAllowances),
+        ...(editDeductions ? { deductionsAnnual: Number(editDeductions) } : {}),
+        ...(effectiveFrom ? { effectiveFrom: `${effectiveFrom}T00:00:00.000Z` } : {}),
+      });
       await queryClient.invalidateQueries({ queryKey: ['hr', 'salary'] });
       setEditEmp(null);
       toast.success('Salary structure saved');
@@ -79,7 +100,7 @@ export default function CASalaryStructurePage() {
       {/* Table */}
       <div style={{ backgroundColor: 'white', borderRadius: '10px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} color="#0d7470" /></div>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} color="#2563eb" /></div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -98,14 +119,14 @@ export default function CASalaryStructurePage() {
                   </td>
                   <td style={{ padding: '12px 16px', fontSize: '12px', color: '#374151', borderBottom: '1px solid #f1f5f9' }}>{e.designation ?? '—'}</td>
                   <td style={{ padding: '12px 16px', borderBottom: '1px solid #f1f5f9' }}>
-                    <span style={{ padding: '2px 9px', borderRadius: '12px', fontSize: '10px', fontWeight: 600, border: `1px solid ${e.employmentType === 'Permanent' ? '#0d7470' : '#d97706'}`, color: e.employmentType === 'Permanent' ? '#0d7470' : '#d97706', backgroundColor: 'white' }}>
+                    <span style={{ padding: '2px 9px', borderRadius: '12px', fontSize: '10px', fontWeight: 600, border: `1px solid ${e.employmentType === 'Permanent' ? '#2563eb' : '#d97706'}`, color: e.employmentType === 'Permanent' ? '#2563eb' : '#d97706', backgroundColor: 'white' }}>
                       {e.employmentType}
                     </span>
                   </td>
-                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: 700, color: '#0f172a', borderBottom: '1px solid #f1f5f9' }}>{fmtCtc(e.annualCtc)}</td>
-                  <td style={{ padding: '12px 16px', fontSize: '12px', color: '#0d7470', fontWeight: 600, borderBottom: '1px solid #f1f5f9' }}>{fmtDate(e.lastRevised)}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: 700, color: e.annualCtc && e.annualCtc > 0 ? '#0f172a' : '#dc2626', borderBottom: '1px solid #f1f5f9' }}>{fmtCtc(e.annualCtc)}</td>
+                  <td style={{ padding: '12px 16px', fontSize: '12px', color: '#2563eb', fontWeight: 600, borderBottom: '1px solid #f1f5f9' }}>{fmtDate(e.lastRevised)}</td>
                   <td style={{ padding: '12px 16px', borderBottom: '1px solid #f1f5f9' }}>
-                    <button onClick={() => openEdit(e)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0d7470', display: 'flex', alignItems: 'center' }}>
+                    <button onClick={() => openEdit(e)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563eb', display: 'flex', alignItems: 'center' }}>
                       <Edit2 size={14} />
                     </button>
                   </td>
@@ -127,7 +148,7 @@ export default function CASalaryStructurePage() {
         <div style={{ display: 'flex', gap: '10px' }}>
           {['Download Payroll', 'Manage Roles'].map((label) => (
             <button key={label} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: 'white', fontSize: '12px', fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-              <div style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1.5px solid #0d7470' }} />
+              <div style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1.5px solid #2563eb' }} />
               {label}
             </button>
           ))}
@@ -146,18 +167,24 @@ export default function CASalaryStructurePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '5px' }}>Annual CTC (₹)</label>
-                <input type="number" value={editCTC} onChange={(e) => setEditCTC(e.target.value)} style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', outline: 'none', fontFamily: 'Inter, sans-serif', color: '#374151', boxSizing: 'border-box' }} onFocus={(e) => (e.target.style.borderColor = '#0d7470')} onBlur={(e) => (e.target.style.borderColor = '#e2e8f0')} />
+                <input type="number" value={editCTC} onChange={(e) => setEditCTC(e.target.value)} style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', outline: 'none', fontFamily: 'Inter, sans-serif', color: '#374151', boxSizing: 'border-box' }} onFocus={(e) => (e.target.style.borderColor = '#2563eb')} onBlur={(e) => (e.target.style.borderColor = '#e2e8f0')} />
                 {editCTC && <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>Monthly: ₹{Math.round(Number(editCTC) / 12).toLocaleString('en-IN')}</p>}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <label style={{ fontSize: '11px', color: '#64748b' }}>Basic annual<input type="number" min="0" value={editBasic} onChange={(e) => setEditBasic(e.target.value)} placeholder="Auto from CTC" style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '7px', boxSizing: 'border-box' }} /></label>
+                <label style={{ fontSize: '11px', color: '#64748b' }}>Allowances annual<input type="number" min="0" value={editAllowances} onChange={(e) => setEditAllowances(e.target.value)} placeholder="Auto 15%" style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '7px', boxSizing: 'border-box' }} /></label>
+                <label style={{ fontSize: '11px', color: '#64748b' }}>Deductions annual<input type="number" min="0" value={editDeductions} onChange={(e) => setEditDeductions(e.target.value)} placeholder="0" style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '7px', boxSizing: 'border-box' }} /></label>
+                <label style={{ fontSize: '11px', color: '#64748b' }}>Effective from<input type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', border: '1px solid #e2e8f0', borderRadius: '7px', boxSizing: 'border-box' }} /></label>
               </div>
               <div style={{ backgroundColor: '#f8fafc', borderRadius: '8px', padding: '10px 12px' }}>
                 <p style={{ fontSize: '11px', color: '#64748b' }}>Role: <strong style={{ color: '#374151' }}>{editEmp.designation ?? '—'}</strong></p>
                 <p style={{ fontSize: '11px', color: '#64748b', marginTop: '3px' }}>Type: <strong style={{ color: '#374151' }}>{editEmp.employmentType}</strong></p>
-                <p style={{ fontSize: '11px', color: '#64748b', marginTop: '3px' }}>Last Revised: <strong style={{ color: '#0d7470' }}>{fmtDate(editEmp.lastRevised)}</strong></p>
+                <p style={{ fontSize: '11px', color: '#64748b', marginTop: '3px' }}>Last Revised: <strong style={{ color: '#2563eb' }}>{fmtDate(editEmp.lastRevised)}</strong></p>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
               <button onClick={() => setEditEmp(null)} style={{ flex: 1, padding: '9px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>Cancel</button>
-              <button onClick={() => void saveSalary()} disabled={saving} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: '8px', backgroundColor: saving ? '#94a3b8' : '#0d7470', color: 'white', fontSize: '12px', fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Inter, sans-serif' }}>{saving ? 'Saving…' : 'Save Changes'}</button>
+              <button onClick={() => void saveSalary()} disabled={saving} style={{ flex: 1, padding: '9px', border: 'none', borderRadius: '8px', backgroundColor: saving ? '#94a3b8' : '#2563eb', color: 'white', fontSize: '12px', fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'Inter, sans-serif' }}>{saving ? 'Saving…' : 'Save Changes'}</button>
             </div>
           </div>
         </div>

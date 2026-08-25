@@ -91,7 +91,8 @@ export const resendVerificationEmail = async (req: Request, res: Response): Prom
 async function sendVerificationEmail(to: string, token: string) {
   if (!process.env.SMTP_HOST || !process.env.SMTP_FROM || !process.env.CLIENT_URL) return;
   const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_SECURE === 'true', auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined });
-  await transport.sendMail({ from: process.env.SMTP_FROM, to, subject: 'Verify your Vook account', text: `Verify your email: ${process.env.CLIENT_URL}/verify-email?token=${token}` });
+  const clientUrl = String(process.env.PUBLIC_APP_URL || process.env.CLIENT_URL.split(',')[0]).replace(/\/$/, '');
+  await transport.sendMail({ from: process.env.SMTP_FROM, to, subject: 'Verify your Vook account', text: `Verify your email: ${clientUrl}/verify-email?token=${token}` });
 }
 
 export const verifyEmail = async (req: Request, res: Response): Promise<void> => {

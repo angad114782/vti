@@ -20,11 +20,21 @@ export default function EmployeeDashboardPage() {
   const { user } = useAuthStore();
   const navigate  = useNavigate();
 
-  const { data: profileRaw } = useMyProfile();
-  const { data: attData    } = useMyAttendance();
-  const { data: leaveData  } = useMyLeaves();
-  const { data: payslipRaw } = useMyPayslips();
-  const { data: expData    } = useMyExpenses();
+  const profileQuery = useMyProfile();
+  const attendanceQuery = useMyAttendance();
+  const leavesQuery = useMyLeaves();
+  const payslipsQuery = useMyPayslips();
+  const expensesQuery = useMyExpenses();
+
+  const { data: profileRaw } = profileQuery;
+  const { data: attData } = attendanceQuery;
+  const { data: leaveData } = leavesQuery;
+  const { data: payslipRaw } = payslipsQuery;
+  const { data: expData } = expensesQuery;
+
+  const dashboardQueries = [profileQuery, attendanceQuery, leavesQuery, payslipsQuery, expensesQuery];
+  const dashboardLoading = dashboardQueries.some((query) => query.isLoading);
+  const dashboardError = dashboardQueries.some((query) => query.isError);
 
   const profile         = profileRaw as Profile | null | undefined;
   const attStats        = (attData as { stats?: { present: number; late: number; absent: number; totalHours: number; workingDays: number } } | undefined)?.stats ?? { present: 0, late: 0, absent: 0, totalHours: 0, workingDays: 0 };
@@ -35,6 +45,39 @@ export default function EmployeeDashboardPage() {
   const name = user?.name ?? 'Employee';
   const av   = getAv(name);
   const attendancePct = attStats.workingDays > 0 ? Math.round((attStats.present + attStats.late) / attStats.workingDays * 100) : 0;
+
+  if (dashboardLoading) {
+    return (
+      <div style={{ minHeight: '55vh', display: 'grid', placeItems: 'center', backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '12px' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: '30px', height: '30px', margin: '0 auto 12px', border: '3px solid #dbeafe', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+          <p style={{ fontSize: '13px', color: '#64748b' }}>Loading your live dashboard data…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (dashboardError) {
+    const retry = () => {
+      void Promise.all([
+        profileQuery.refetch(),
+        attendanceQuery.refetch(),
+        leavesQuery.refetch(),
+        payslipsQuery.refetch(),
+        expensesQuery.refetch(),
+      ]);
+    };
+    return (
+      <div role="alert" style={{ minHeight: '55vh', display: 'grid', placeItems: 'center', backgroundColor: 'white', border: '1px solid #fecaca', borderRadius: '12px', padding: '24px' }}>
+        <div style={{ maxWidth: '420px', textAlign: 'center' }}>
+          <AlertCircle size={34} color="#dc2626" style={{ marginBottom: '12px' }} />
+          <h2 style={{ fontSize: '18px', color: '#0f172a', margin: 0 }}>Dashboard data could not be loaded</h2>
+          <p style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.6, margin: '8px 0 18px' }}>Your dashboard uses live profile, attendance, leave, payslip, and expense data. Check your connection and try again.</p>
+          <button onClick={retry} style={{ border: 0, borderRadius: '8px', padding: '10px 18px', backgroundColor: '#2563eb', color: 'white', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}>Retry</button>
+        </div>
+      </div>
+    );
+  }
 
   const fmtPay = (n: number) => `₹${n.toLocaleString('en-IN')}`;
   const fmtDate = (d: string | null) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -55,7 +98,7 @@ export default function EmployeeDashboardPage() {
         </div>
         <div style={{ textAlign: 'right' }}>
           <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>Shift Timing</p>
-          <p style={{ color: 'white', fontWeight: 600, fontSize: '13px', marginTop: '2px' }}>{profile?.shiftTiming ?? '09:00 AM - 06:00 PM'}</p>
+          <p style={{ color: 'white', fontWeight: 600, fontSize: '13px', marginTop: '2px' }}>{profile?.shiftTiming ?? 'Not configured'}</p>
           <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginTop: '6px' }}>Joining Date</p>
           <p style={{ color: 'white', fontWeight: 600, fontSize: '13px', marginTop: '2px' }}>{fmtDate(profile?.joiningDate ?? null)}</p>
         </div>
@@ -131,6 +174,7 @@ export default function EmployeeDashboardPage() {
                 </div>
               </div>
             ))}
+            {leaveBalance.length === 0 && <p style={{ fontSize: '13px', color: '#94a3b8' }}>No leave balance configured.</p>}
           </div>
         </div>
       </div>

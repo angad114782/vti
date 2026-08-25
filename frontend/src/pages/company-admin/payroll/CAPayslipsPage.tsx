@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Search, Download, Loader2, X, CheckCircle2 } from 'lucide-react';
+import { Search, Download, Loader2, X, CheckCircle2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { type Payslip } from '../../../api/hr';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import PaginationBar from '../../../components/data/Pagination';
 import { useHrPayslips } from '../../../hooks/queries/useHrQueries';
 import { hrApi } from '../../../api/hr';
 import { useQueryClient } from '@tanstack/react-query';
+import { extractError } from '../../../utils/errorUtils';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const YEARS  = ['2024','2025','2026'];
@@ -33,6 +34,8 @@ export default function CAPayslipsPage() {
   const [page,        setPage]        = useState(1);
   const [viewPayslip, setViewPayslip] = useState<Payslip | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [recalculatingId, setRecalculatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
   const queryClient = useQueryClient();
   const limit = 20;
 
@@ -67,6 +70,22 @@ export default function CAPayslipsPage() {
       setPayingId(null);
     }
   };
+  const recalculate = async (payslip: Payslip) => {
+    if (payslip.grossSalary !== 0 || payslip.totalDeductions !== 0 || payslip.netPay !== 0) return;
+    if (!window.confirm(`Recalculate the zero-value payslip for ${payslip.employee.user.name}? Salary setup must already be corrected.`)) return;
+    setActionError('');
+    setRecalculatingId(payslip.id);
+    try {
+      await hrApi.recalculatePayslip(payslip.id);
+      await queryClient.invalidateQueries({ queryKey: ['hr', 'payslips'] });
+      await queryClient.invalidateQueries({ queryKey: ['ca', 'dashboard'] });
+      setViewPayslip(null);
+    } catch (err) {
+      setActionError(extractError(err, 'Unable to recalculate payslip'));
+    } finally {
+      setRecalculatingId(null);
+    }
+  };
 
   const selectStyle: React.CSSProperties = {
     padding: '8px 28px 8px 10px', border: '1px solid #e2e8f0', borderRadius: '8px',
@@ -78,6 +97,7 @@ export default function CAPayslipsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {actionError && <div style={{ padding: '11px 14px', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '12px' }}>{actionError}</div>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -86,7 +106,7 @@ export default function CAPayslipsPage() {
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>View and download payslips for all employees.</p>
         </div>
-        <button style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', backgroundColor: '#0d7470', color: 'white', border: 'none', borderRadius: '8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+        <button style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
           <Download size={13} /> Bulk Download
         </button>
       </div>
@@ -114,7 +134,7 @@ export default function CAPayslipsPage() {
       {/* Table */}
       <div style={{ backgroundColor: 'white', borderRadius: '10px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} color="#0d7470" /></div>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} color="#2563eb" /></div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -132,20 +152,21 @@ export default function CAPayslipsPage() {
                     <td style={{ padding: '11px 14px', fontSize: '11px', color: '#94a3b8', fontFamily: 'monospace', borderBottom: '1px solid #f1f5f9' }}>{p.payslipId}</td>
                     <td style={{ padding: '11px 14px', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#f0fdfa', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 700, color: '#0d7470', flexShrink: 0 }}>
+                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 700, color: '#2563eb', flexShrink: 0 }}>
                           {ini(p.employee.user.name)}
                         </div>
                         <p style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>{p.employee.user.name}</p>
                       </div>
                     </td>
                     <td style={{ padding: '11px 14px', fontSize: '12px', color: '#374151', borderBottom: '1px solid #f1f5f9' }}>{p.period}</td>
-                    <td style={{ padding: '11px 14px', fontSize: '13px', fontWeight: 700, color: '#0d7470', borderBottom: '1px solid #f1f5f9' }}>{fmt(p.netPay)}</td>
+                    <td style={{ padding: '11px 14px', fontSize: '13px', fontWeight: 700, color: '#2563eb', borderBottom: '1px solid #f1f5f9' }}>{fmt(p.netPay)}</td>
                     <td style={{ padding: '11px 14px', borderBottom: '1px solid #f1f5f9' }}>
                       <span style={{ padding: '3px 10px', borderRadius: '12px', fontSize: '10px', fontWeight: 700, backgroundColor: sc.bg, color: sc.color }}>{p.status}</span>
                     </td>
                     <td style={{ padding: '11px 14px', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <button onClick={(e) => { e.stopPropagation(); if (['Finalized', 'Paid'].includes(p.status)) void download(p.id, p.payslipId); }} disabled={!['Finalized', 'Paid'].includes(p.status)} style={{ background: 'none', border: 'none', cursor: ['Finalized', 'Paid'].includes(p.status) ? 'pointer' : 'not-allowed', color: '#0d7470', opacity: ['Finalized', 'Paid'].includes(p.status) ? 1 : 0.5 }} title="Download payslip"><Download size={15} /></button>
+                        <button onClick={(e) => { e.stopPropagation(); if (['Finalized', 'Paid'].includes(p.status)) void download(p.id, p.payslipId); }} disabled={!['Finalized', 'Paid'].includes(p.status)} style={{ background: 'none', border: 'none', cursor: ['Finalized', 'Paid'].includes(p.status) ? 'pointer' : 'not-allowed', color: '#2563eb', opacity: ['Finalized', 'Paid'].includes(p.status) ? 1 : 0.5 }} title="Download payslip"><Download size={15} /></button>
+                        {p.grossSalary === 0 && p.totalDeductions === 0 && p.netPay === 0 && <button onClick={(e) => { e.stopPropagation(); void recalculate(p); }} disabled={recalculatingId === p.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#2563eb', borderRadius: '6px', padding: '4px 7px', fontSize: '10px', fontWeight: 700, cursor: 'pointer' }} title="Recalculate zero-value payslip">{recalculatingId === p.id ? <Loader2 size={12} /> : <RefreshCw size={12} />} Fix</button>}
                         {p.status === 'Finalized' && <button onClick={(e) => { e.stopPropagation(); void markPaid(p.id); }} disabled={payingId === p.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', border: '1px solid #bbf7d0', background: '#f0fdf4', color: '#15803d', borderRadius: '6px', padding: '4px 7px', fontSize: '10px', fontWeight: 700, cursor: 'pointer' }} title="Mark as paid">{payingId === p.id ? <Loader2 size={12} /> : <CheckCircle2 size={12} />} Pay</button>}
                       </div>
                     </td>
@@ -168,7 +189,7 @@ export default function CAPayslipsPage() {
         <div style={{ display: 'flex', gap: '10px' }}>
           {['Download Payroll'].map((label) => (
             <button key={label} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: 'white', fontSize: '12px', fontWeight: 600, color: '#374151', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-              <div style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1.5px solid #0d7470' }} />
+              <div style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1.5px solid #2563eb' }} />
               {label}
             </button>
           ))}
@@ -183,6 +204,7 @@ export default function CAPayslipsPage() {
               <button onClick={() => setViewPayslip(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={18} /></button>
             </div>
             <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {viewPayslip.grossSalary === 0 && viewPayslip.totalDeductions === 0 && viewPayslip.netPay === 0 && <div style={{ padding: '10px 12px', borderRadius: '8px', backgroundColor: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', fontSize: '11px', display: 'flex', gap: '7px', alignItems: 'flex-start' }}><AlertTriangle size={14} /> Salary setup was missing when this payslip was generated. Correct the employee salary structure, then choose Fix.</div>}
               {([
                 ['Payslip ID',   viewPayslip.payslipId],
                 ['Employee',     viewPayslip.employee.user.name],
@@ -191,13 +213,22 @@ export default function CAPayslipsPage() {
                 ['Deductions',   fmt(viewPayslip.totalDeductions)],
                 ['Net Pay',      fmt(viewPayslip.netPay)],
                 ['Status',       viewPayslip.status],
+                ...(viewPayslip.snapshot?.calculationVersion === 'v2-detailed' ? [
+                  ['Basic Salary', fmt(viewPayslip.snapshot.basicSalary ?? 0)],
+                  ['Allowances', fmt(viewPayslip.snapshot.allowances ?? 0)],
+                  ['Overtime Pay', fmt(viewPayslip.snapshot.overtimePay ?? 0)],
+                  ['Reimbursements', fmt(viewPayslip.snapshot.reimbursementAmount ?? 0)],
+                  ['Payable Days', String(viewPayslip.snapshot.payableDays ?? 0)],
+                  ['Absent / Leave Days', String(viewPayslip.snapshot.absentDays ?? 0)],
+                ] : []),
               ] as [string, string][]).map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>{k}</span>
-                  <span style={{ fontSize: '13px', color: k === 'Net Pay' ? '#0d7470' : '#0f172a', fontWeight: k === 'Net Pay' ? 700 : 500 }}>{v}</span>
+                  <span style={{ fontSize: '13px', color: k === 'Net Pay' ? '#2563eb' : '#0f172a', fontWeight: k === 'Net Pay' ? 700 : 500 }}>{v}</span>
                 </div>
               ))}
             </div>
+            {viewPayslip.grossSalary === 0 && viewPayslip.totalDeductions === 0 && viewPayslip.netPay === 0 && <div style={{ padding: '0 22px 20px' }}><button onClick={() => void recalculate(viewPayslip)} disabled={recalculatingId === viewPayslip.id} style={{ width: '100%', padding: '10px', border: 'none', borderRadius: '8px', background: '#2563eb', color: 'white', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{recalculatingId === viewPayslip.id ? 'Recalculating...' : 'Fix and recalculate payslip'}</button></div>}
           </div>
         </div>
       )}

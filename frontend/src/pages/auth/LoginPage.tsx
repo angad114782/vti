@@ -211,9 +211,9 @@ export default function LoginPage() {
                   <input type="checkbox" style={{ accentColor: '#0d7470', width: '14px', height: '14px' }} />
                   <span style={{ fontSize: '13px', color: '#64748b' }}>Remember me</span>
                 </label>
-                <a href="#" style={{ fontSize: '13px', color: '#0d7470', fontWeight: 600, textDecoration: 'none' }}>
+                <Link to="/forgot-password" style={{ fontSize: '13px', color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}>
                   Forgot password?
-                </a>
+                </Link>
               </div>
 
               {/* Submit */}

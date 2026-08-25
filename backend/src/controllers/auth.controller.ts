@@ -1,16 +1,22 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import User from '../models/User';
 import RefreshToken from '../models/RefreshToken';
+import PasswordResetToken from '../models/PasswordResetToken';
 import ActivityLog from '../models/ActivityLog';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { logActivity } from '../utils/activity';
 import { getUserId } from '../utils/authContext';
 import { getCompanyReference } from '../utils/companyReference';
+import { sendPasswordResetEmail } from '../services/email';
 
 const normalizeEmail = (value: string) => value.trim().toLowerCase();
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOGIN_LOCK_MINUTES = 15;
+const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+
+const hashResetToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -129,6 +135,73 @@ export const refreshToken = async (req: Request, res: Response): Promise<void> =
   } catch {
     res.status(401).json({ message: 'Invalid or expired refresh token' });
   }
+};
+
+/** Starts password recovery without revealing whether an email is registered. */
+export const requestPasswordReset = async (req: Request, res: Response): Promise<void> => {
+  const email = normalizeEmail(String((req.body as { email?: string }).email ?? ''));
+  const genericMessage = 'If an active account exists for that email, a password reset link has been sent.';
+  const user = await User.findOne({ email, isActive: true }).select('_id name email').lean();
+
+  if (user) {
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    await PasswordResetToken.deleteMany({ userId: user._id, usedAt: null });
+    await PasswordResetToken.create({
+      userId: user._id,
+      tokenHash: hashResetToken(rawToken),
+      expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+    });
+
+    try {
+      await sendPasswordResetEmail(user.email, user.name, rawToken);
+    } catch (error) {
+      await PasswordResetToken.deleteOne({ tokenHash: hashResetToken(rawToken) });
+      console.error('Password reset email failed:', error instanceof Error ? error.message : 'unknown error');
+      res.status(503).json({ message: 'Password recovery is temporarily unavailable. Please contact your administrator.' });
+      return;
+    }
+  }
+
+  res.json({ message: genericMessage });
+};
+
+/** Completes recovery using a single-use, short-lived token. */
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+  const { token, newPassword } = req.body as { token: string; newPassword: string };
+  const tokenHash = hashResetToken(token);
+  const resetToken = await PasswordResetToken.findOne({ tokenHash, usedAt: null, expiresAt: { $gt: new Date() } });
+  if (!resetToken) { res.status(400).json({ message: 'This password reset link is invalid or has expired.' }); return; }
+
+  const user = await User.findById(resetToken.get('userId'));
+  if (!user || !user.get('isActive')) { res.status(400).json({ message: 'This password reset link is invalid or has expired.' }); return; }
+
+  const history = (user.get('passwordHistory') as string[] | undefined) ?? [];
+  for (const previous of [user.get('password'), ...history].slice(0, 5)) {
+    if (await bcrypt.compare(newPassword, previous)) {
+      res.status(400).json({ message: 'You cannot reuse a recent password.' });
+      return;
+    }
+  }
+
+  const claimed = await PasswordResetToken.findOneAndUpdate(
+    { _id: resetToken._id, usedAt: null, expiresAt: { $gt: new Date() } },
+    { $set: { usedAt: new Date() } },
+    { returnDocument: 'after' },
+  );
+  if (!claimed) { res.status(400).json({ message: 'This password reset link is invalid or has expired.' }); return; }
+
+  const hashed = await bcrypt.hash(newPassword, 12);
+  await User.findByIdAndUpdate(user._id, {
+    $set: { password: hashed, passwordChangedAt: new Date(), passwordHistory: [user.get('password'), ...history].slice(0, 5), failedLoginAttempts: 0 },
+    $inc: { sessionVersion: 1 },
+    $unset: { loginLockedUntil: 1 },
+  });
+  await Promise.all([
+    RefreshToken.deleteMany({ userId: user._id }),
+    PasswordResetToken.deleteMany({ userId: user._id, _id: { $ne: claimed._id } }),
+  ]);
+
+  res.json({ message: 'Password reset successfully. You can now sign in.' });
 };
 
 export const logout = async (req: Request, res: Response): Promise<void> => {

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { getEmployees, getDepartments } from '../controllers/employees.controller';
-import { getSalaryStructures, getPayslips, runPayroll, markPayslipPaid } from '../controllers/payroll.controller';
+import { getSalaryStructures, getPayslips, runPayroll, markPayslipPaid, recalculatePayslip, downloadPayslip } from '../controllers/payroll.controller';
 import { getAttendanceOverview } from '../controllers/attendance.controller';
 import { getExpenses, updateExpense } from '../controllers/expenses.controller';
 import { getWorkforceReport, getLeaveReport, getPayrollReport, getAttendanceReport } from '../controllers/workflows.controller';
@@ -21,8 +21,10 @@ router.get('/employees/departments', requirePermission('Workforce — View'), re
 router.get('/attendance',            requirePermission('Attendance — View'), requireModule('Attendance'), getAttendanceOverview);
 router.get('/salary',                requirePermission('Payroll — View'), requireModule('Payroll'), getSalaryStructures);
 router.get('/payslips',              requirePermission('Payroll — View'), requireModule('Payroll'), getPayslips);
+router.get('/payslips/:id/download', requirePermission('Payroll — View'), requireModule('Payroll'), downloadPayslip);
 router.post('/payroll/run',          requirePermission('Payroll — Process'), requireModule('Payroll'), validateBody(runPayrollSchema), runPayroll);
 router.post('/payroll/payslips/:id/pay', requirePermission('Payroll — Process'), requireModule('Payroll'), markPayslipPaid);
+router.post('/payroll/payslips/:id/recalculate', requirePermission('Payroll — Process'), requireModule('Payroll'), recalculatePayslip);
 router.get('/reports/workforce',     requirePermission('Reports — View'), requireModule('Reports & Analytics'), getWorkforceReport);
 router.get('/reports/leave',         requirePermission('Reports — View'), requireModule('Reports & Analytics'), getLeaveReport);
 router.get('/reports/payroll',       requirePermission('Reports — View'), requireModule('Reports & Analytics'), getPayrollReport);
